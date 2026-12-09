@@ -104,7 +104,10 @@
 
   <script>
     const tg = window.Telegram?.WebApp;
-    if (tg) tg.expand();
+    if (tg) {
+      tg.ready();
+      tg.expand();
+    }
 
     const API_URL = 'https://owkdoinhtwakiutowfmj.supabase.co/rest/v1/offers';
     const API_KEY = 'sb_publishable_JRxncV6ufWzasEHOto59yA_r4d9sZt7';
@@ -135,6 +138,7 @@
       wantSel.innerHTML += `<option value="${name}">${name}</option>`;
       zverSel.innerHTML += `<option value="${name}">${name}</option>`;
     });
+    wantSel.selectedIndex = 1;
 
     function setMode(mode, btn) {
       currentMode = mode;
@@ -160,6 +164,10 @@
 
       try {
         const res = await fetch(url, { headers: HEADERS });
+        if (!res.ok) {
+          list.innerHTML = `<p style="opacity:0.6">Ошибка загрузки (${res.status}): ${await res.text()}</p>`;
+          return;
+        }
         const data = await res.json();
         list.innerHTML = '';
 
@@ -196,7 +204,7 @@
           list.appendChild(div);
         });
       } catch (e) {
-        list.innerHTML = '<p style="opacity:0.6">Ошибка загрузки. Проверьте интернет.</p>';
+        list.innerHTML = `<p style="opacity:0.6">Ошибка сети: ${e.message}</p>`;
       }
     }
 
@@ -207,44 +215,54 @@
     }
 
     async function addOffer() {
-      if (!user.username && tg?.showAlert) {
-        tg.showAlert('Установите @username в настройках Telegram, чтобы вам могли написать!');
+      if (!user.username) {
+        alert('Установите @username в настройках Telegram, чтобы вам могли написать! (Ваш ID: ' + user.id + ')');
+        return;
       }
+
       const have = currentMode === 'need_free' ? '' : haveSel.value;
       const want = currentMode === 'give_free' ? '' : wantSel.value;
 
       if (currentMode === 'exchange' && have === want) {
-        return tg?.showAlert ? tg.showAlert('Нельзя менять зверька на такого же!') : alert('Нельзя менять на такого же!');
+        alert('Нельзя обменять зверька на самого себя! Выберите разных зверьков.');
+        return;
       }
 
       const btn = document.getElementById('pubBtn');
       btn.textContent = 'Публикуем...';
       btn.disabled = true;
 
-      const res = await fetch(API_URL, {
-  method: 'POST',
-  headers: HEADERS,
-  body: JSON.stringify({
-    tg_user_id: user.id,
-    username: user.username || '',
-    deal_type: currentMode,
-    item_have: have,
-    item_want: want
-  })
-});
+      try {
+        const res = await fetch(API_URL, {
+          method: 'POST',
+          headers: HEADERS,
+          body: JSON.stringify({
+            tg_user_id: user.id,
+            username: user.username || '',
+            deal_type: currentMode,
+            item_have: have,
+            item_want: want
+          })
+        });
 
-if (!res.ok) {
-  const errText = await res.text();
-  alert('Ошибка базы: ' + res.status + ' ' + errText);
-}
-
-      btn.textContent = 'Опубликовать';
-      btn.disabled = false;
-      loadOffers();
+        if (!res.ok) {
+          alert('Ошибка базы: ' + res.status + ' ' + await res.text());
+        } else {
+          await loadOffers();
+        }
+      } catch (e) {
+        alert('Ошибка отправки: ' + e.message);
+      } finally {
+        btn.textContent = 'Опубликовать';
+        btn.disabled = false;
+      }
     }
 
     async function deleteOffer(id) {
-      await fetch(`${API_URL}?id=eq.${id}`, { method: 'DELETE', headers: HEADERS });
+      await fetch(`${API_URL}?id=eq.${id}`, {
+        method: 'DELETE',
+        headers: HEADERS
+      });
       loadOffers();
     }
 
