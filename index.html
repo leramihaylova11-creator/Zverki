@@ -585,12 +585,12 @@
       `).join('');
     }
 
-    async function sendChat() {
+       async function sendChat() {
       const input = document.getElementById('chatInput');
       const text = input.value.trim();
       if (!text) return;
       input.value = '';
-      await fetch(`${SUPABASE_URL}/chat_messages`, {
+      const res = await fetch(`${SUPABASE_URL}/chat_messages`, {
         method: 'POST',
         headers: HEADERS,
         body: JSON.stringify({
@@ -600,7 +600,12 @@
           text: text
         })
       });
+      if (!res.ok) {
+        alert('Ошибка чата: ' + res.status + ' ' + await res.text());
+      }
       loadChat();
+    }
+
     }
 
     function openExternal(url) {
