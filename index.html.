@@ -202,7 +202,7 @@
     }
 
     function openChat(username) {
-      const link = `https://t.me{username}`;
+      const link = `https://t.me/${username}`;
       if (tg?.openTelegramLink) tg.openTelegramLink(link);
       else window.open(link, '_blank');
     }
