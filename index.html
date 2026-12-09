@@ -2,271 +2,231 @@
 <html lang="ru">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Обмен Зверьками</title>
-  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Зверьки — Обменник</title>
+  <script src="https://telegram.org"></script>
   <style>
+    * { box-sizing: border-box; }
     body {
-      font-family: -apple-system, BlinkMacSystemFont, sans-serif;
-      background-color: var(--tg-theme-bg-color, #181818);
-      color: var(--tg-theme-text-color, #ffffff);
-      margin: 0; padding: 16px;
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background-color: #0f0f10;
+      color: #ffffff;
+      margin: 0;
+      padding: 12px 14px 80px;
     }
-    h3 { margin: 16px 0 10px; font-size: 18px; }
-    .box {
-      background: var(--tg-theme-secondary-bg-color, #252525);
-      padding: 14px; border-radius: 14px; margin-bottom: 16px;
+    .header {
+      display: flex; justify-content: space-between; align-items: center;
+      margin-bottom: 12px;
     }
-    .tabs { display: flex; gap: 6px; margin-bottom: 12px; }
-    .tab {
-      flex: 1; padding: 9px 6px; border-radius: 10px; border: none;
-      background: var(--tg-theme-bg-color, #181818);
-      color: var(--tg-theme-text-color, #ffffff);
-      font-size: 13px; font-weight: 600; cursor: pointer; opacity: 0.7;
+    .logo { font-size: 20px; font-weight: 800; display: flex; align-items: center; gap: 6px; }
+    .user-badge {
+      background: #1c1c1e; border: 1px solid #2c2c2e;
+      padding: 5px 10px; border-radius: 20px; font-size: 12px; font-weight: 600;
     }
-    .tab.active {
-      background: var(--tg-theme-button-color, #3390ec);
-      color: var(--tg-theme-button-text-color, #ffffff);
-      opacity: 1;
+    .nav {
+      display: flex; gap: 6px; background: #1c1c1e; padding: 4px;
+      border-radius: 14px; margin-bottom: 12px;
     }
-    label { display: block; font-size: 13px; opacity: 0.75; margin-bottom: 6px; }
-    select, button.main-btn {
-      width: 100%; padding: 12px; margin-bottom: 12px;
-      border-radius: 10px; border: none; font-size: 16px; box-sizing: border-box;
+    .nav-btn {
+      flex: 1; padding: 8px 4px; border: none; border-radius: 10px;
+      background: transparent; color: #8e8e93; font-size: 13px; font-weight: 600;
+      cursor: pointer; white-space: nowrap;
     }
-    select {
-      background: var(--tg-theme-bg-color, #181818);
-      color: var(--tg-theme-text-color, #ffffff);
+    .nav-btn.active { background: #ffffff; color: #000000; }
+    .warning-banner {
+      background: #fef5d4; color: #4a3b0c; padding: 10px 12px;
+      border-radius: 12px; font-size: 12px; line-height: 1.35; margin-bottom: 12px;
     }
-    button.main-btn {
-      background: var(--tg-theme-button-color, #3390ec);
-      color: var(--tg-theme-button-text-color, #ffffff);
-      font-weight: 600; cursor: pointer; margin-bottom: 0;
+    .sub-tabs { display: flex; gap: 6px; margin-bottom: 12px; overflow-x: auto; }
+    .sub-tab {
+      flex: 1; padding: 8px 6px; border-radius: 10px; border: 1px solid #2c2c2e;
+      background: #1c1c1e; color: #ffffff; font-size: 12px; font-weight: 600;
+      cursor: pointer; white-space: nowrap;
     }
+    .sub-tab.active { background: #ffffff; color: #000000; border-color: #ffffff; }
+    .filter-box {
+      background: #1c1c1e; border-radius: 14px; padding: 12px; margin-bottom: 10px;
+      border: 1px solid #2c2c2e;
+    }
+    .filter-row { display: flex; align-items: center; gap: 8px; margin-top: 8px; }
+    select, input {
+      width: 100%; padding: 11px 12px; border-radius: 10px;
+      border: 1px solid #2c2c2e; background: #121214; color: #ffffff;
+      font-size: 14px; outline: none;
+    }
+    .pills {
+      display: flex; gap: 6px; overflow-x: auto; padding-bottom: 8px; margin-bottom: 8px;
+      scrollbar-width: none;
+    }
+    .pills::-webkit-scrollbar { display: none; }
+    .pill {
+      padding: 6px 12px; border-radius: 20px; border: 1px solid #2c2c2e;
+      background: #1c1c1e; color: #ffffff; font-size: 13px; font-weight: 600;
+      white-space: nowrap; cursor: pointer;
+    }
+    .pill.active { background: #ffffff; color: #000000; border-color: #ffffff; }
     .card {
-      background: var(--tg-theme-secondary-bg-color, #252525);
-      padding: 12px 14px; border-radius: 12px; margin-bottom: 10px;
-      display: flex; justify-content: space-between; align-items: center; gap: 10px;
+      background: #1c1c1e; border: 1px solid #2c2c2e; border-radius: 16px;
+      padding: 14px; margin-bottom: 12px;
     }
+    .card-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+    .card-title { font-size: 16px; font-weight: 700; }
+    .card-sub { font-size: 12px; color: #8e8e93; margin-top: 4px; }
+    .badges { display: flex; gap: 4px; flex-wrap: wrap; justify-content: flex-end; }
     .badge {
-      display: inline-block; font-size: 11px; font-weight: 700;
-      padding: 3px 8px; border-radius: 6px; margin-bottom: 6px; text-transform: uppercase;
+      padding: 3px 8px; border-radius: 8px; font-size: 11px; font-weight: 700;
     }
-    .b-exchange { background: #2b5278; color: #7cc0ff; }
-    .b-give { background: #1e4620; color: #6ee777; }
-    .b-need { background: #5a3e1b; color: #ffc66d; }
-    .btn-small {
-      width: auto; padding: 8px 14px; font-size: 14px; border-radius: 10px;
-      border: none; font-weight: 600; cursor: pointer; white-space: nowrap;
-      background: var(--tg-theme-button-color, #3390ec);
-      color: var(--tg-theme-button-text-color, #ffffff);
+    .b-open { background: #1c324a; color: #64b5f6; }
+    .b-free { background: #2c2246; color: #b39ddb; }
+    .b-chest { background: #4a3514; color: #ffd54f; }
+    .b-done { background: #1b3b24; color: #81c784; }
+    .b-dispute { background: #4a1c1c; color: #ff8a80; }
+    .safe-box {
+      background: #121214; border: 1px solid #2c2c2e; border-radius: 12px;
+      padding: 10px 12px; font-size: 12px; color: #d1d1d6; margin: 10px 0;
+      word-break: break-all;
     }
-    .btn-del { background: #d9383a; padding: 8px 10px; font-size: 13px; }
-    .hidden { display: none; }
+    .btn {
+      width: 100%; padding: 11px; border-radius: 12px; border: none;
+      font-size: 14px; font-weight: 700; cursor: pointer; margin-top: 6px;
+    }
+    .btn-white { background: #ffffff; color: #000000; }
+    .btn-green { background: #1b3b24; color: #81c784; border: 1px solid #2e5c3b; }
+    .btn-red { background: #3b1818; color: #ff8a80; border: 1px solid #5c2828; }
+    .btn-dark { background: #2c2c2e; color: #ffffff; }
+    .btn-row { display: flex; gap: 8px; margin-top: 8px; }
+    .btn-row .btn { margin-top: 0; }
+    label { display: block; font-size: 12px; color: #8e8e93; margin: 10px 0 6px; }
+    .chat-list { display: flex; flex-direction: column; gap: 8px; margin-bottom: 12px; }
+    .chat-msg {
+      background: #1c1c1e; border: 1px solid #2c2c2e; border-radius: 12px;
+      padding: 10px 12px;
+    }
+    .chat-head { display: flex; justify-content: space-between; font-size: 12px; color: #8e8e93; margin-bottom: 4px; }
+    .chat-form { display: flex; gap: 8px; }
+    .tips-bar {
+      position: fixed; bottom: 0; left: 0; right: 0;
+      background: #161618; border-top: 1px solid #2c2c2e;
+      padding: 10px 14px; display: flex; justify-content: space-between; align-items: center;
+      z-index: 100;
+    }
+    .tips-btn {
+      background: #2c2c2e; color: #ffffff; border: none; padding: 7px 14px;
+      border-radius: 20px; font-size: 13px; font-weight: 600; cursor: pointer;
+    }
+    .hidden { display: none !important; }
   </style>
 </head>
 <body>
 
-  <div class="box">
-    <h3 style="margin-top:0">Новое объявление</h3>
-    <div class="tabs">
-      <button class="tab active" onclick="setMode('exchange', this)">🔄 Обмен</button>
-      <button class="tab" onclick="setMode('give_free', this)">🎁 Отдам даром</button>
-      <button class="tab" onclick="setMode('need_free', this)">🙏 Приму даром</button>
-    </div>
-
-    <div id="haveBlock">
-      <label>Кого отдаёте:</label>
-      <select id="haveSelect"></select>
-    </div>
-
-    <div id="wantBlock">
-      <label>Кого ищете:</label>
-      <select id="wantSelect"></select>
-    </div>
-
-    <button class="main-btn" id="pubBtn" onclick="addOffer()">Опубликовать</button>
+  <div class="header">
+    <div class="logo">🐾 Зверьки</div>
+    <div class="user-badge" id="myRatingBadge">Загрузка...</div>
   </div>
 
-  <h3>Лента объявлений</h3>
-  <div class="tabs">
-    <button class="tab active" onclick="setFilter('ALL', this)">Все</button>
-    <button class="tab" onclick="setFilter('exchange', this)">🔄 Обмен</button>
-    <button class="tab" onclick="setFilter('give_free', this)">🎁 Отдают</button>
-    <button class="tab" onclick="setFilter('need_free', this)">🙏 Ищут</button>
+  <div class="nav">
+    <button class="nav-btn active" onclick="switchPage('board', this)">📋 Доска</button>
+    <button class="nav-btn" onclick="switchPage('mine', this)">👤 Мои</button>
+    <button class="nav-btn" onclick="switchPage('add', this)">+ Выложить</button>
+    <button class="nav-btn" onclick="switchPage('chat', this)">💬 Чат</button>
   </div>
 
-  <select id="zverFilter" onchange="loadOffers()">
-    <option value="ALL">Все зверьки</option>
-  </select>
+  <div class="warning-banner">
+    🤝 Все обмены — на вашей честности и совести. Автор бота не проверяет ссылки и ответственности за чужие действия не несёт.
+  </div>
 
-  <div id="offersList">Загрузка...</div>
+  <div id="page-board">
+    <div class="sub-tabs">
+      <button class="sub-tab active" onclick="setBoardFilter('ALL', this)">Все</button>
+      <button class="sub-tab" onclick="setBoardFilter('exchange', this)">⇄ Обмены</button>
+      <button class="sub-tab" onclick="setBoardFilter('give_free', this)">🎁 Даром</button>
+      <button class="sub-tab" onclick="setBoardFilter('chest', this)">📦 Сундучки</button>
+    </div>
+
+    <div class="filter-box" id="pairFilterBox">
+      <div style="display:flex; justify-content:space-between; font-size:12px; color:#8e8e93;">
+        <span>Фильтр пары: кого отдают ⇄ кого хотят</span>
+        <span style="color:#fff; cursor:pointer;" onclick="resetFilters()">Сброс</span>
+      </div>
+      <div class="filter-row">
+        <select id="filterHave" onchange="renderBoard()"><option value="ALL">Любой зверёк</option></select>
+        <span>⇄</span>
+        <select id="filterWant" onchange="renderBoard()"><option value="ALL">Любой зверёк</option></select>
+      </div>
+    </div>
+
+    <div class="pills" id="zverPills"></div>
+    <div id="boardList">Загрузка...</div>
+  </div>
+
+  <div id="page-mine" class="hidden">
+    <div id="mineList">Загрузка...</div>
+  </div>
+
+  <div id="page-add" class="hidden">
+    <div class="card">
+      <div class="sub-tabs">
+        <button class="sub-tab active" onclick="setAddMode('exchange', this)">⇄ Обмен</button>
+        <button class="sub-tab" onclick="setAddMode('give_free', this)">🎁 Даром</button>
+        <button class="sub-tab" onclick="setAddMode('chest', this)">📦 Сундучок</button>
+      </div>
+
+      <div id="addZverWrap">
+        <label>Кого отдаёшь (дубль):</label>
+        <select id="addHave"></select>
+      </div>
+
+      <div id="addWantWrap">
+        <label>Кого хочешь взамен:</label>
+        <select id="addWant"></select>
+      </div>
+
+      <div id="addNoteWrap" class="hidden">
+        <label>Описание сундучка (например: на 3 места):</label>
+        <input type="text" id="addNote" placeholder="Сундучок на 3 места, залетайте!">
+      </div>
+
+      <label id="addLinkLabel">Ссылка на передачу (market.yandex.ru/cc/...):</label>
+      <input type="url" id="addLink" placeholder="https://yandex.ru...">
+
+      <div id="addHint" style="font-size:11px; color:#8e8e93; margin-top:8px; line-height:1.35;">
+        Указывай ссылку строго на того зверька, которого отдаёшь. При обмене ссылка спрятана в сейф и откроется только после загрузки встречной ссылки.
+      </div>
+
+      <button class="btn btn-white" id="pubBtn" style="margin-top:12px;" onclick="createOffer()">🔒 Закрыть в сейф и выложить</button>
+    </div>
+  </div>
+
+  <div id="page-chat" class="hidden">
+    <div style="font-weight:700; margin-bottom:10px;">💬 Чат кто что меняет и отдаёт</div>
+    <div class="chat-list" id="chatList">Загрузка чата...</div>
+    <div class="chat-form">
+      <input type="text" id="chatInput" placeholder="Написать в чат...">
+      <button class="btn btn-white" style="width:54px; margin-top:0;" onclick="sendChat()">➤</button>
+    </div>
+  </div>
+
+  <div class="tips-bar">
+    <span style="font-size:12px; color:#8e8e93;">Понравился обменник? Можно сказать спасибо автору</span>
+    <button class="tips-btn" onclick="openTips()">🪙 Типсы</button>
+  </div>
 
   <script>
     const tg = window.Telegram?.WebApp;
-    if (tg) {
-      tg.ready();
-      tg.expand();
-    }
+    if (tg) { tg.ready(); tg.expand(); }
 
-    const API_URL = 'https://owkdoinhtwakiutowfmj.supabase.co/rest/v1/offers';
+    const SUPABASE_URL = 'https://supabase.co';
     const API_KEY = 'sb_publishable_JRxncV6ufWzasEHOto59yA_r4d9sZt7';
+    const TIPS_URL = 'https://t.me';
+
     const HEADERS = {
       'apikey': API_KEY,
       'Content-Type': 'application/json',
-      'Prefer': 'return=minimal'
+      'Prefer': 'return=representation'
     };
 
-    const user = tg?.initDataUnsafe?.user || { id: 0, username: '' };
+    const tgUser = tg?.initDataUnsafe?.user || { id: 0, first_name: 'Гость', username: '' };
+    const myName = tgUser.first_name || tgUser.username || 'Игрок';
 
     const ZVERKI = [
       "Гошан", "Геннадий", "Ари", "Васаби", "Борисовна",
-      "Зефирка", "Пиксель", "Дон Педро", "Ломтик", "Ириска",
-      "Жерар", "Конспирун", "Пломбир", "Дзенни", "Семечка",
-      "Аристарх", "Нудлс"
-    ];
-
-    let currentMode = 'exchange';
-    let currentFilter = 'ALL';
-
-    const haveSel = document.getElementById('haveSelect');
-    const wantSel = document.getElementById('wantSelect');
-    const zverSel = document.getElementById('zverFilter');
-
-    ZVERKI.forEach(name => {
-      haveSel.innerHTML += `<option value="${name}">${name}</option>`;
-      wantSel.innerHTML += `<option value="${name}">${name}</option>`;
-      zverSel.innerHTML += `<option value="${name}">${name}</option>`;
-    });
-    wantSel.selectedIndex = 1;
-
-    function setMode(mode, btn) {
-      currentMode = mode;
-      btn.parentElement.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
-      btn.classList.add('active');
-      document.getElementById('haveBlock').classList.toggle('hidden', mode === 'need_free');
-      document.getElementById('wantBlock').classList.toggle('hidden', mode === 'give_free');
-    }
-
-    function setFilter(filter, btn) {
-      currentFilter = filter;
-      btn.parentElement.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
-      btn.classList.add('active');
-      loadOffers();
-    }
-
-    async function loadOffers() {
-      const list = document.getElementById('offersList');
-      let url = API_URL + '?select=*&order=id.desc';
-      if (currentFilter !== 'ALL') url += `&deal_type=eq.${currentFilter}`;
-      const zver = zverSel.value;
-      if (zver !== 'ALL') url += `&or=(item_have.eq.${encodeURIComponent(zver)},item_want.eq.${encodeURIComponent(zver)})`;
-
-      try {
-        const res = await fetch(url, { headers: HEADERS });
-        if (!res.ok) {
-          list.innerHTML = `<p style="opacity:0.6">Ошибка загрузки (${res.status}): ${await res.text()}</p>`;
-          return;
-        }
-        const data = await res.json();
-        list.innerHTML = '';
-
-        if (!Array.isArray(data) || data.length === 0) {
-          list.innerHTML = '<p style="opacity:0.6">Пока нет объявлений в этом разделе</p>';
-          return;
-        }
-
-        data.forEach(item => {
-          const isMine = user.id && item.tg_user_id === user.id;
-          let badge = '<span class="badge b-exchange">🔄 Обмен</span>';
-          let text = `<div><b>Отдаёт:</b> ${item.item_have}</div><div><b>Ищет:</b> ${item.item_want}</div>`;
-          let btnText = 'Обменяться';
-
-          if (item.deal_type === 'give_free') {
-            badge = '<span class="badge b-give">🎁 Отдам даром</span>';
-            text = `<div><b>Отдаёт бесплатно:</b> ${item.item_have}</div>`;
-            btnText = 'Забрать';
-          } else if (item.deal_type === 'need_free') {
-            badge = '<span class="badge b-need">🙏 Приму даром</span>';
-            text = `<div><b>Очень ищет:</b> ${item.item_want}</div>`;
-            btnText = 'Подарить';
-          }
-
-          const div = document.createElement('div');
-          div.className = 'card';
-          div.innerHTML = `
-            <div>${badge}${text}</div>
-            <div style="display:flex; gap:6px;">
-              ${isMine ? `<button class="btn-small btn-del" onclick="deleteOffer(${item.id})">Удалить</button>` : ''}
-              ${item.username && !isMine ? `<button class="btn-small" onclick="openChat('${item.username}')">${btnText}</button>` : ''}
-            </div>
-          `;
-          list.appendChild(div);
-        });
-      } catch (e) {
-        list.innerHTML = `<p style="opacity:0.6">Ошибка сети: ${e.message}</p>`;
-      }
-    }
-
-    function openChat(username) {
-      const link = `https://t.me/${username}`;
-      if (tg?.openTelegramLink) tg.openTelegramLink(link);
-      else window.open(link, '_blank');
-    }
-
-    async function addOffer() {
-      if (!user.username) {
-        alert('Установите @username в настройках Telegram, чтобы вам могли написать! (Ваш ID: ' + user.id + ')');
-        return;
-      }
-
-      const have = currentMode === 'need_free' ? '' : haveSel.value;
-      const want = currentMode === 'give_free' ? '' : wantSel.value;
-
-      if (currentMode === 'exchange' && have === want) {
-        alert('Нельзя обменять зверька на самого себя! Выберите разных зверьков.');
-        return;
-      }
-
-      const btn = document.getElementById('pubBtn');
-      btn.textContent = 'Публикуем...';
-      btn.disabled = true;
-
-      try {
-        const res = await fetch(API_URL, {
-          method: 'POST',
-          headers: HEADERS,
-          body: JSON.stringify({
-            tg_user_id: user.id,
-            username: user.username || '',
-            deal_type: currentMode,
-            item_have: have,
-            item_want: want
-          })
-        });
-
-        if (!res.ok) {
-          alert('Ошибка базы: ' + res.status + ' ' + await res.text());
-        } else {
-          await loadOffers();
-        }
-      } catch (e) {
-        alert('Ошибка отправки: ' + e.message);
-      } finally {
-        btn.textContent = 'Опубликовать';
-        btn.disabled = false;
-      }
-    }
-
-    async function deleteOffer(id) {
-      await fetch(`${API_URL}?id=eq.${id}`, {
-        method: 'DELETE',
-        headers: HEADERS
-      });
-      loadOffers();
-    }
-
-    loadOffers();
-  </script>
-</body>
-</html>
