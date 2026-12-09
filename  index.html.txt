@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Обмен Зверьками</title>
+  <script src="https://telegram.org"></script>
+  <style>
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: var(--tg-theme-bg-color, #181818);
+      color: var(--tg-theme-text-color, #ffffff);
+      margin: 0; padding: 16px;
+    }
+    h3 { margin: 16px 0 10px; font-size: 18px; }
+    .box {
+      background: var(--tg-theme-secondary-bg-color, #252525);
+      padding: 14px; border-radius: 14px; margin-bottom: 16px;
+    }
+    .tabs { display: flex; gap: 6px; margin-bottom: 12px; }
+    .tab {
+      flex: 1; padding: 9px 6px; border-radius: 10px; border: none;
+      background: var(--tg-theme-bg-color, #181818);
+      color: var(--tg-theme-text-color, #ffffff);
+      font-size: 13px; font-weight: 600; cursor: pointer; opacity: 0.7;
+    }
+    .tab.active {
+      background: var(--tg-theme-button-color, #3390ec);
+      color: var(--tg-theme-button-text-color, #ffffff);
+      opacity: 1;
+    }
+    label { display: block; font-size: 13px; opacity: 0.75; margin-bottom: 6px; }
+    select, button.main-btn {
+      width: 100%; padding: 12px; margin-bottom: 12px;
+      border-radius: 10px; border: none; font-size: 16px; box-sizing: border-box;
+    }
+    select {
+      background: var(--tg-theme-bg-color, #181818);
+      color: var(--tg-theme-text-color, #ffffff);
+    }
+    button.main-btn {
+      background: var(--tg-theme-button-color, #3390ec);
+      color: var(--tg-theme-button-text-color, #ffffff);
+      font-weight: 600; cursor: pointer; margin-bottom: 0;
+    }
+    .card {
+      background: var(--tg-theme-secondary-bg-color, #252525);
+      padding: 12px 14px; border-radius: 12px; margin-bottom: 10px;
+      display: flex; justify-content: space-between; align-items: center; gap: 10px;
+    }
+    .badge {
+      display: inline-block; font-size: 11px; font-weight: 700;
+      padding: 3px 8px; border-radius: 6px; margin-bottom: 6px; text-transform: uppercase;
+    }
+    .b-exchange { background: #2b5278; color: #7cc0ff; }
+    .b-give { background: #1e4620; color: #6ee777; }
+    .b-need { background: #5a3e1b; color: #ffc66d; }
+    .btn-small {
+      width: auto; padding: 8px 14px; font-size: 14px; border-radius: 10px;
+      border: none; font-weight: 600; cursor: pointer; white-space: nowrap;
+      background: var(--tg-theme-button-color, #3390ec);
+      color: var(--tg-theme-button-text-color, #ffffff);
+    }
+    .btn-del { background: #d9383a; padding: 8px 10px; font-size: 13px; }
+    .hidden { display: none; }
+  </style>
+</head>
+<body>
+
+  <div class="box">
+    <h3 style="margin-top:0">Новое объявление</h3>
+    <div class="tabs">
+      <button class="tab active" onclick="setMode('exchange', this)">🔄 Обмен</button>
+      <button class="tab" onclick="setMode('give_free', this)">🎁 Отдам даром</button>
+      <button class="tab" onclick="setMode('need_free', this)">🙏 Приму даром</button>
+    </div>
+
+    <div id="haveBlock">
+      <label>Кого отдаёте:</label>
+      <select id="haveSelect"></select>
+    </div>
+
+    <div id="wantBlock">
+      <label>Кого ищете:</label>
+      <select id="wantSelect"></select>
+    </div>
+
+    <button class="main-btn" id="pubBtn" onclick="addOffer()">Опубликовать</button>
+  </div>
+
+  <h3>Лента объявлений</h3>
+  <div class="tabs">
+    <button class="tab active" onclick="setFilter('ALL', this)">Все</button>
+    <button class="tab" onclick="setFilter('exchange', this)">🔄 Обмен</button>
+    <button class="tab" onclick="setFilter('give_free', this)">🎁 Отдают</button>
+    <button class="tab" onclick="setFilter('need_free', this)">🙏 Ищут</button>
+  </div>
+
+  <select id="zverFilter" onchange="loadOffers()">
+    <option value="ALL">Все зверьки</option>
+  </select>
+
+  <div id="offersList">Загрузка...</div>
+
+  <script>
+    const tg = window.Telegram?.WebApp;
+    if (tg) tg.expand();
+
+    const API_URL = 'https://supabase.co';
+    const API_KEY = 'sb_publishable_JRxncV6ufWzasEHOto59yA_r4d9sZt7';
+    const HEADERS = {
+      'apikey': API_KEY,
+      'Authorization': 'Bearer ' + API_KEY,
+      'Content-Type': 'application/json',
+      'Prefer': 'return=minimal'
+    };
+
+    const user = tg?.initDataUnsafe?.user || { id: 0, username: '' };
+
+    const ZVERKI = [
+      "Гошан", "Геннадий", "Ари", "Васаби", "Борисовна",
+      "Зефирка", "Пиксель", "Дон Педро", "Ломтик", "Ириска",
+      "Жерар", "Конспирун", "Пломбир", "Дзенни", "Семечка",
+      "Аристарх", "Нудлс"
+    ];
+
+    let currentMode = 'exchange';
+    let currentFilter = 'ALL';
+
+    const haveSel = document.getElementById('haveSelect');
+    const wantSel = document.getElementById('wantSelect');
+    const zverSel = document.getElementById('zverFilter');
+
+    ZVERKI.forEach(name => {
+      haveSel.innerHTML += `<option value="${name}">${name}</option>`;
+      wantSel.innerHTML += `<option value="${name}">${name}</option>`;
+      zverSel.innerHTML += `<option value="${name}">${name}</option>`;
+    });
+
+    function setMode(mode, btn) {
+      currentMode = mode;
+      btn.parentElement.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+      btn.classList.add('active');
+      document.getElementById('haveBlock').classList.toggle('hidden', mode === 'need_free');
+      document.getElementById('wantBlock').classList.toggle('hidden', mode === 'give_free');
+    }
+
+    function setFilter(filter, btn) {
+      currentFilter = filter;
+      btn.parentElement.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+      btn.classList.add('active');
+      loadOffers();
+    }
+
+    async function loadOffers() {
+      const list = document.getElementById('offersList');
+      let url = API_URL + '?select=*&order=id.desc';
+      if (currentFilter !== 'ALL') url += `&deal_type=eq.${currentFilter}`;
+      const zver = zverSel.value;
+      if (zver !== 'ALL') url += `&or=(item_have.eq.${encodeURIComponent(zver)},item_want.eq.${encodeURIComponent(zver)})`;
+
+      try {
+        const res = await fetch(url, { headers: HEADERS });
+        const data = await res.json();
+        list.innerHTML = '';
+
+        if (!Array.isArray(data) || data.length === 0) {
+          list.innerHTML = '<p style="opacity:0.6">Пока нет объявлений в этом разделе</p>';
+          return;
+        }
+
+        data.forEach(item => {
+          const isMine = user.id && item.tg_user_id === user.id;
+          let badge = '<span class="badge b-exchange">🔄 Обмен</span>';
+          let text = `<div><b>Отдаёт:</b> ${item.item_have}</div><div><b>Ищет:</b> ${item.item_want}</div>`;
+          let btnText = 'Обменяться';
+
+          if (item.deal_type === 'give_free') {
+            badge = '<span class="badge b-give">🎁 Отдам даром</span>';
+            text = `<div><b>Отдаёт бесплатно:</b> ${item.item_have}</div>`;
+            btnText = 'Забрать';
+          } else if (item.deal_type === 'need_free') {
+            badge = '<span class="badge b-need">🙏 Приму даром</span>';
+            text = `<div><b>Очень ищет:</b> ${item.item_want}</div>`;
+            btnText = 'Подарить';
+          }
+
+          const div = document.createElement('div');
+          div.className = 'card';
+          div.innerHTML = `
+            <div>${badge}${text}</div>
+            <div style="display:flex; gap:6px;">
+              ${isMine ? `<button class="btn-small btn-del" onclick="deleteOffer(${item.id})">Удалить</button>` : ''}
+              ${item.username && !isMine ? `<button class="btn-small" onclick="openChat('${item.username}')">${btnText}</button>` : ''}
+            </div>
+          `;
+          list.appendChild(div);
+        });
+      } catch (e) {
+        list.innerHTML = '<p style="opacity:0.6">Ошибка загрузки. Проверьте интернет.</p>';
+      }
+    }
+
+    function openChat(username) {
+      const link = `https://t.me{username}`;
+      if (tg?.openTelegramLink) tg.openTelegramLink(link);
+      else window.open(link, '_blank');
+    }
+
+    async function addOffer() {
+      if (!user.username && tg?.showAlert) {
+        tg.showAlert('Установите @username в настройках Telegram, чтобы вам могли написать!');
+      }
+      const have = currentMode === 'need_free' ? '' : haveSel.value;
+      const want = currentMode === 'give_free' ? '' : wantSel.value;
+
+      if (currentMode === 'exchange' && have === want) {
+        return tg?.showAlert ? tg.showAlert('Нельзя менять зверька на такого же!') : alert('Нельзя менять на такого же!');
+      }
+
+      const btn = document.getElementById('pubBtn');
+      btn.textContent = 'Публикуем...';
+      btn.disabled = true;
+
+      await fetch(API_URL, {
+        method: 'POST',
+        headers: HEADERS,
+        body: JSON.stringify({
+          tg_user_id: user.id,
+          username: user.username || '',
+          deal_type: currentMode,
+          item_have: have,
+          item_want: want
+        })
+      });
+
+      btn.textContent = 'Опубликовать';
+      btn.disabled = false;
+      loadOffers();
+    }
+
+    async function deleteOffer(id) {
+      await fetch(`${API_URL}?id=eq.${id}`, { method: 'DELETE', headers: HEADERS });
+      loadOffers();
+    }
+
+    loadOffers();
+  </script>
+</body>
+</html>
