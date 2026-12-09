@@ -1,0 +1,621 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Зверьки — Обменник</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background-color: #0f0f10;
+      color: #ffffff;
+      margin: 0;
+      padding: 12px 14px 80px;
+    }
+    .header {
+      display: flex; justify-content: space-between; align-items: center;
+      margin-bottom: 12px;
+    }
+    .logo { font-size: 20px; font-weight: 800; display: flex; align-items: center; gap: 6px; }
+    .user-badge {
+      background: #1c1c1e; border: 1px solid #2c2c2e;
+      padding: 5px 10px; border-radius: 20px; font-size: 12px; font-weight: 600;
+    }
+    .nav {
+      display: flex; gap: 6px; background: #1c1c1e; padding: 4px;
+      border-radius: 14px; margin-bottom: 12px;
+    }
+    .nav-btn {
+      flex: 1; padding: 8px 4px; border: none; border-radius: 10px;
+      background: transparent; color: #8e8e93; font-size: 13px; font-weight: 600;
+      cursor: pointer; white-space: nowrap;
+    }
+    .nav-btn.active { background: #ffffff; color: #000000; }
+    .warning-banner {
+      background: #fef5d4; color: #4a3b0c; padding: 10px 12px;
+      border-radius: 12px; font-size: 12px; line-height: 1.35; margin-bottom: 12px;
+    }
+    .sub-tabs { display: flex; gap: 6px; margin-bottom: 12px; overflow-x: auto; }
+    .sub-tab {
+      flex: 1; padding: 8px 6px; border-radius: 10px; border: 1px solid #2c2c2e;
+      background: #1c1c1e; color: #ffffff; font-size: 12px; font-weight: 600;
+      cursor: pointer; white-space: nowrap;
+    }
+    .sub-tab.active { background: #ffffff; color: #000000; border-color: #ffffff; }
+    .filter-box {
+      background: #1c1c1e; border-radius: 14px; padding: 12px; margin-bottom: 10px;
+      border: 1px solid #2c2c2e;
+    }
+    .filter-row { display: flex; align-items: center; gap: 8px; margin-top: 8px; }
+    select, input {
+      width: 100%; padding: 11px 12px; border-radius: 10px;
+      border: 1px solid #2c2c2e; background: #121214; color: #ffffff;
+      font-size: 14px; outline: none;
+    }
+    .pills {
+      display: flex; gap: 6px; overflow-x: auto; padding-bottom: 8px; margin-bottom: 8px;
+      scrollbar-width: none;
+    }
+    .pills::-webkit-scrollbar { display: none; }
+    .pill {
+      padding: 6px 12px; border-radius: 20px; border: 1px solid #2c2c2e;
+      background: #1c1c1e; color: #ffffff; font-size: 13px; font-weight: 600;
+      white-space: nowrap; cursor: pointer;
+    }
+    .pill.active { background: #ffffff; color: #000000; border-color: #ffffff; }
+    .card {
+      background: #1c1c1e; border: 1px solid #2c2c2e; border-radius: 16px;
+      padding: 14px; margin-bottom: 12px;
+    }
+    .card-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+    .card-title { font-size: 16px; font-weight: 700; }
+    .card-sub { font-size: 12px; color: #8e8e93; margin-top: 4px; }
+    .badges { display: flex; gap: 4px; flex-wrap: wrap; justify-content: flex-end; }
+    .badge {
+      padding: 3px 8px; border-radius: 8px; font-size: 11px; font-weight: 700;
+    }
+    .b-open { background: #1c324a; color: #64b5f6; }
+    .b-free { background: #2c2246; color: #b39ddb; }
+    .b-chest { background: #4a3514; color: #ffd54f; }
+    .b-done { background: #1b3b24; color: #81c784; }
+    .b-dispute { background: #4a1c1c; color: #ff8a80; }
+    .safe-box {
+      background: #121214; border: 1px solid #2c2c2e; border-radius: 12px;
+      padding: 10px 12px; font-size: 12px; color: #d1d1d6; margin: 10px 0;
+      word-break: break-all;
+    }
+    .btn {
+      width: 100%; padding: 11px; border-radius: 12px; border: none;
+      font-size: 14px; font-weight: 700; cursor: pointer; margin-top: 6px;
+    }
+    .btn-white { background: #ffffff; color: #000000; }
+    .btn-green { background: #1b3b24; color: #81c784; border: 1px solid #2e5c3b; }
+    .btn-red { background: #3b1818; color: #ff8a80; border: 1px solid #5c2828; }
+    .btn-dark { background: #2c2c2e; color: #ffffff; }
+    .btn-row { display: flex; gap: 8px; margin-top: 8px; }
+    .btn-row .btn { margin-top: 0; }
+    label { display: block; font-size: 12px; color: #8e8e93; margin: 10px 0 6px; }
+    .chat-list { display: flex; flex-direction: column; gap: 8px; margin-bottom: 12px; }
+    .chat-msg {
+      background: #1c1c1e; border: 1px solid #2c2c2e; border-radius: 12px;
+      padding: 10px 12px;
+    }
+    .chat-head { display: flex; justify-content: space-between; font-size: 12px; color: #8e8e93; margin-bottom: 4px; }
+    .chat-form { display: flex; gap: 8px; }
+    .tips-bar {
+      position: fixed; bottom: 0; left: 0; right: 0;
+      background: #161618; border-top: 1px solid #2c2c2e;
+      padding: 10px 14px; display: flex; justify-content: space-between; align-items: center;
+      z-index: 100;
+    }
+    .tips-btn {
+      background: #2c2c2e; color: #ffffff; border: none; padding: 7px 14px;
+      border-radius: 20px; font-size: 13px; font-weight: 600; cursor: pointer;
+    }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+
+  <div class="header">
+    <div class="logo">🐾 Зверьки</div>
+    <div class="user-badge" id="myRatingBadge">Загрузка...</div>
+  </div>
+
+  <div class="nav">
+    <button class="nav-btn active" onclick="switchPage('board', this)">📋 Доска</button>
+    <button class="nav-btn" onclick="switchPage('mine', this)">👤 Мои</button>
+    <button class="nav-btn" onclick="switchPage('add', this)">+ Выложить</button>
+    <button class="nav-btn" onclick="switchPage('chat', this)">💬 Чат</button>
+  </div>
+
+  <div class="warning-banner">
+    🤝 Все обмены — на вашей честности и совести. Автор бота не проверяет ссылки и ответственности за чужие действия не несёт.
+  </div>
+
+  <div id="page-board">
+    <div class="sub-tabs">
+      <button class="sub-tab active" onclick="setBoardFilter('ALL', this)">Все</button>
+      <button class="sub-tab" onclick="setBoardFilter('exchange', this)">⇄ Обмены</button>
+      <button class="sub-tab" onclick="setBoardFilter('give_free', this)">🎁 Даром</button>
+      <button class="sub-tab" onclick="setBoardFilter('chest', this)">📦 Сундучки</button>
+    </div>
+
+    <div class="filter-box" id="pairFilterBox">
+      <div style="display:flex; justify-content:space-between; font-size:12px; color:#8e8e93;">
+        <span>Фильтр пары: кого отдают ⇄ кого хотят</span>
+        <span style="color:#fff; cursor:pointer;" onclick="resetFilters()">Сброс</span>
+      </div>
+      <div class="filter-row">
+        <select id="filterHave" onchange="renderBoard()"><option value="ALL">Любой зверёк</option></select>
+        <span>⇄</span>
+        <select id="filterWant" onchange="renderBoard()"><option value="ALL">Любой зверёк</option></select>
+      </div>
+    </div>
+
+    <div class="pills" id="zverPills"></div>
+    <div id="boardList">Загрузка...</div>
+  </div>
+
+  <div id="page-mine" class="hidden">
+    <div id="mineList">Загрузка...</div>
+  </div>
+
+  <div id="page-add" class="hidden">
+    <div class="card">
+      <div class="sub-tabs">
+        <button class="sub-tab active" onclick="setAddMode('exchange', this)">⇄ Обмен</button>
+        <button class="sub-tab" onclick="setAddMode('give_free', this)">🎁 Даром</button>
+        <button class="sub-tab" onclick="setAddMode('chest', this)">📦 Сундучок</button>
+      </div>
+
+      <div id="addZverWrap">
+        <label>Кого отдаёшь (дубль):</label>
+        <select id="addHave"></select>
+      </div>
+
+      <div id="addWantWrap">
+        <label>Кого хочешь взамен:</label>
+        <select id="addWant"></select>
+      </div>
+
+      <div id="addNoteWrap" class="hidden">
+        <label>Описание сундучка (например: на 3 места):</label>
+        <input type="text" id="addNote" placeholder="Сундучок на 3 места, залетайте!">
+      </div>
+
+      <label id="addLinkLabel">Ссылка на передачу (market.yandex.ru/cc/...):</label>
+      <input type="url" id="addLink" placeholder="https://market.yandex.ru/cc/...">
+
+      <div id="addHint" style="font-size:11px; color:#8e8e93; margin-top:8px; line-height:1.35;">
+        Указывай ссылку строго на того зверька, которого отдаёшь. При обмене ссылка спрятана в сейф и откроется только после загрузки встречной ссылки.
+      </div>
+
+      <button class="btn btn-white" id="pubBtn" style="margin-top:12px;" onclick="createOffer()">🔒 Закрыть в сейф и выложить</button>
+    </div>
+  </div>
+
+  <div id="page-chat" class="hidden">
+    <div style="font-weight:700; margin-bottom:10px;">💬 Чат кто что меняет и отдаёт</div>
+    <div class="chat-list" id="chatList">Загрузка чата...</div>
+    <div class="chat-form">
+      <input type="text" id="chatInput" placeholder="Написать в чат...">
+      <button class="btn btn-white" style="width:54px; margin-top:0;" onclick="sendChat()">➤</button>
+    </div>
+  </div>
+
+  <div class="tips-bar">
+    <span style="font-size:12px; color:#8e8e93;">Понравился обменник? Можно сказать спасибо автору</span>
+    <button class="tips-btn" onclick="openTips()">🪙 Типсы</button>
+  </div>
+
+  <script>
+    const tg = window.Telegram?.WebApp;
+    if (tg) { tg.ready(); tg.expand(); }
+
+    const SUPABASE_URL = 'https://owkdoinhtwakiutowfmj.supabase.co/rest/v1';
+    const API_KEY = 'sb_publishable_JRxncV6ufWzasEHOto59yA_r4d9sZt7';
+    const TIPS_URL = 'https://t.me/v_leriaav';
+
+    const HEADERS = {
+      'apikey': API_KEY,
+      'Content-Type': 'application/json',
+      'Prefer': 'return=representation'
+    };
+
+    const tgUser = tg?.initDataUnsafe?.user || { id: 0, first_name: 'Гость', username: '' };
+    const myName = tgUser.first_name || tgUser.username || 'Игрок';
+
+    const ZVERKI = [
+      "Гошан", "Геннадий", "Ари", "Васаби", "Борисовна",
+      "Зефирка", "Пиксель", "Дон Педро", "Ломтик", "Ириска",
+      "Жерар", "Конспирун", "Пломбир", "Дзенни", "Семечка",
+      "Аристарх", "Нудлс"
+    ];
+
+    let allOffers = [];
+    let boardFilter = 'ALL';
+    let pillZver = 'ALL';
+    let addMode = 'exchange';
+
+    const fHave = document.getElementById('filterHave');
+    const fWant = document.getElementById('filterWant');
+    const aHave = document.getElementById('addHave');
+    const aWant = document.getElementById('addWant');
+    const pillsEl = document.getElementById('zverPills');
+
+    pillsEl.innerHTML = `<button class="pill active" onclick="selectPill('ALL', this)">Все зверьки</button>`;
+    ZVERKI.forEach(z => {
+      fHave.innerHTML += `<option value="${z}">${z}</option>`;
+      fWant.innerHTML += `<option value="${z}">${z}</option>`;
+      aHave.innerHTML += `<option value="${z}">${z}</option>`;
+      aWant.innerHTML += `<option value="${z}">${z}</option>`;
+      pillsEl.innerHTML += `<button class="pill" onclick="selectPill('${z}', this)">${z}</button>`;
+    });
+    aWant.selectedIndex = 1;
+
+    function switchPage(page, btn) {
+      document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      ['board', 'mine', 'add', 'chat'].forEach(p => {
+        document.getElementById('page-' + p).classList.toggle('hidden', p !== page);
+      });
+      if (page === 'chat') loadChat();
+      else loadAll();
+    }
+
+    function setBoardFilter(f, btn) {
+      boardFilter = f;
+      btn.parentElement.querySelectorAll('.sub-tab').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      const isChest = f === 'chest';
+      document.getElementById('pairFilterBox').classList.toggle('hidden', isChest);
+      document.getElementById('zverPills').classList.toggle('hidden', isChest);
+      renderBoard();
+    }
+
+    function selectPill(z, btn) {
+      pillZver = z;
+      document.querySelectorAll('.pill').forEach(p => p.classList.remove('active'));
+      btn.classList.add('active');
+      renderBoard();
+    }
+
+    function resetFilters() {
+      fHave.value = 'ALL';
+      fWant.value = 'ALL';
+      pillZver = 'ALL';
+      document.querySelectorAll('.pill').forEach((p, i) => p.classList.toggle('active', i === 0));
+      renderBoard();
+    }
+
+    function setAddMode(mode, btn) {
+      addMode = mode;
+      btn.parentElement.querySelectorAll('.sub-tab').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+
+      document.getElementById('addZverWrap').classList.toggle('hidden', mode === 'chest');
+      document.getElementById('addWantWrap').classList.toggle('hidden', mode !== 'exchange');
+      document.getElementById('addNoteWrap').classList.toggle('hidden', mode !== 'chest');
+
+      if (mode === 'exchange') {
+        document.getElementById('addLinkLabel').textContent = 'Ссылка на передачу (market.yandex.ru/cc/...):';
+        document.getElementById('addHint').textContent = 'Указывай ссылку строго на того зверька, которого отдаёшь. При обмене ссылка спрятана в сейф и откроется только после загрузки встречной ссылки.';
+        document.getElementById('pubBtn').textContent = '🔒 Закрыть в сейф и выложить';
+      } else if (mode === 'give_free') {
+        document.getElementById('addLinkLabel').textContent = 'Ссылка на подарок (market.yandex.ru/cc/...):';
+        document.getElementById('addHint').textContent = 'Ссылка будет видна сразу всем участникам в ленте.';
+        document.getElementById('pubBtn').textContent = '🎁 Выложить даром';
+      } else {
+        document.getElementById('addLinkLabel').textContent = 'Ссылка на сундучок:';
+        document.getElementById('addHint').textContent = 'Поделись ссылкой на свой сундучок с другими игроками. Когда места закончатся, ты сможешь закрыть или удалить запись.';
+        document.getElementById('pubBtn').textContent = '📦 Поделиться сундучком';
+      }
+    }
+
+    function getUserStats(uid) {
+      if (!uid) return { rating: '5.0', done: 0, disputes: 0 };
+      let done = 0, disputes = 0;
+      allOffers.forEach(o => {
+        if (o.tg_user_id === uid || o.partner_id === uid) {
+          if (o.status === 'completed') done++;
+          if (o.is_disputed) disputes++;
+        }
+      });
+      let rating = Math.max(1.0, 5.0 - disputes * 1.1).toFixed(1);
+      return { rating, done, disputes };
+    }
+
+    function formatStats(uid) {
+      const s = getUserStats(uid);
+      return `★ ${s.rating} · ${s.done} ✅` + (s.disputes > 0 ? ` · ⚠️ ${s.disputes}` : '');
+    }
+
+    async function loadAll() {
+      try {
+        const res = await fetch(`${SUPABASE_URL}/offers?select=*&order=id.desc`, { headers: HEADERS });
+        allOffers = await res.json();
+        if (!Array.isArray(allOffers)) allOffers = [];
+        document.getElementById('myRatingBadge').textContent = `${myName}: ${formatStats(tgUser.id)}`;
+        renderBoard();
+        renderMine();
+      } catch (e) {
+        document.getElementById('boardList').innerHTML = '<div class="card">Ошибка загрузки базы</div>';
+      }
+    }
+
+    function renderBoard() {
+      const list = document.getElementById('boardList');
+      let filtered = allOffers.filter(o => {
+        if (boardFilter !== 'ALL' && o.deal_type !== boardFilter) return false;
+        if (boardFilter !== 'chest' && o.deal_type !== 'chest') {
+          if (fHave.value !== 'ALL' && o.item_have !== fHave.value) return false;
+          if (fWant.value !== 'ALL' && o.item_want !== fWant.value) return false;
+          if (pillZver !== 'ALL' && o.item_have !== pillZver && o.item_want !== pillZver) return false;
+        }
+        return true;
+      });
+
+      if (filtered.length === 0) {
+        list.innerHTML = '<div class="card" style="text-align:center; color:#8e8e93;">Пока нет объявлений в этом разделе</div>';
+        return;
+      }
+
+      list.innerHTML = filtered.map(o => {
+        const isFree = o.deal_type === 'give_free';
+        const isChest = o.deal_type === 'chest';
+        const isDone = o.status === 'completed';
+        const isMine = tgUser.id && o.tg_user_id === tgUser.id;
+        const author = o.first_name || o.username || 'Игрок';
+
+        let badges = '';
+        if (o.is_disputed) badges += `<span class="badge b-dispute">⚠️ Жалоба / Спор</span>`;
+        if (isChest) badges += `<span class="badge b-chest">Сундучок</span>`;
+        else if (isFree) badges += `<span class="badge b-free">Даром</span>`;
+        else badges += `<span class="badge ${isDone ? 'b-done' : 'b-open'}">${isDone ? 'Обмен завершён' : 'Ждёт пару'}</span>`;
+
+        let title = `🐾 ${o.item_have} ⇄ ${o.item_want}`;
+        if (isFree) title = `🎁 Отдам даром: ${o.item_have}`;
+        if (isChest) title = `📦 Сундучок: ${o.item_have || 'Приглашение'}`;
+
+        let bodyHtml = '';
+        if (isChest) {
+          bodyHtml = `
+            <div class="safe-box">Ссылка на сундучок:<br><a href="${o.link_have}" target="_blank" style="color:#ffd54f;">${o.link_have || 'Ссылка не указана'}</a></div>
+            <div class="btn-row">
+              <button class="btn btn-white" onclick="openExternal('${o.link_have}')">📦 Открыть сундучок</button>
+              ${isMine ? `<button class="btn btn-dark" style="width:auto; padding:0 14px;" onclick="deleteOffer(${o.id})">Удалить</button>` : ''}
+            </div>
+          `;
+        } else if (isFree) {
+          bodyHtml = `
+            <div class="safe-box">Ссылка на передачу:<br><a href="${o.link_have}" target="_blank" style="color:#64b5f6;">${o.link_have || 'Ссылка не указана'}</a></div>
+            <div class="btn-row">
+              <button class="btn btn-white" onclick="openExternal('${o.link_have}')">🎁 Открыть ссылку и забрать</button>
+              ${!isDone ? `<button class="btn btn-green" style="width:auto; padding:0 14px;" onclick="markFreeTaken(${o.id})">✅ Забрал</button>` : ''}
+            </div>
+          `;
+        } else if (!isDone) {
+          bodyHtml = `
+            <div class="safe-box">🔒 Ссылка создателя в сейфе. Загрузи свою ссылку, чтобы открыть обе сразу.</div>
+            ${!isMine
+              ? `<button class="btn btn-white" onclick="proposeSwap(${o.id}, '${o.item_want}')">🔒 Предложить обмен (загрузить ссылку)</button>`
+              : `<button class="btn btn-dark" onclick="deleteOffer(${o.id})">Удалить мой лот</button>`}
+          `;
+        } else {
+          const canSeeLinks = isMine || (tgUser.id && o.partner_id === tgUser.id);
+          bodyHtml = canSeeLinks ? `
+            <div class="safe-box">
+              <b>Ссылка создателя (${o.item_have}):</b><br><a href="${o.link_have}" target="_blank" style="color:#64b5f6;">${o.link_have}</a><br><br>
+              <b>Встречная ссылка (${o.item_want}):</b><br><a href="${o.link_want}" target="_blank" style="color:#64b5f6;">${o.link_want}</a>
+            </div>
+            <button class="btn btn-red" onclick="reportDispute(${o.id})">⚠️ Пожаловаться на подмену</button>
+          ` : `<div class="safe-box">✅ Сейф открыт участниками обмена.</div>`;
+        }
+
+        return `
+          <div class="card">
+            <div class="card-top">
+              <div>
+                <div class="card-title">${title}</div>
+                <div class="card-sub">Автор: ${author} · ${formatStats(o.tg_user_id)}</div>
+              </div>
+              <div class="badges">${badges}</div>
+            </div>
+            ${bodyHtml}
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderMine() {
+      const list = document.getElementById('mineList');
+      const mine = allOffers.filter(o => tgUser.id && (o.tg_user_id === tgUser.id || o.partner_id === tgUser.id));
+
+      if (mine.length === 0) {
+        list.innerHTML = '<div class="card" style="text-align:center; color:#8e8e93;">У вас пока нет активных или завершённых сделок</div>';
+        return;
+      }
+
+      list.innerHTML = mine.map(o => {
+        const isChest = o.deal_type === 'chest';
+        const author = o.first_name || o.username || 'Игрок';
+        const partner = o.partner_name || o.partner_username || 'Ожидается';
+        const title = isChest ? `📦 Сундучок: ${o.item_have}` : `🐾 ${o.item_have} ${o.item_want ? '⇄ ' + o.item_want : '(Даром)'}`;
+
+        return `
+          <div class="card">
+            <div class="card-top">
+              <div>
+                <div class="card-title">${title}</div>
+                <div class="card-sub">Создал: ${author} (${formatStats(o.tg_user_id)})${!isChest ? `<br>Пара: ${partner} ${o.partner_id ? '(' + formatStats(o.partner_id) + ')' : ''}` : ''}</div>
+              </div>
+              <div class="badges">
+                ${o.is_disputed ? '<span class="badge b-dispute">⚠️ Жалоба / Спор</span>' : ''}
+              </div>
+            </div>
+            ${o.status === 'completed' && !isChest ? `
+              <div class="safe-box">
+                <b>Ссылка 1:</b> <a href="${o.link_have}" target="_blank" style="color:#64b5f6;">${o.link_have}</a><br>
+                <b>Ссылка 2:</b> <a href="${o.link_want}" target="_blank" style="color:#64b5f6;">${o.link_want}</a>
+              </div>
+              <button class="btn btn-red" onclick="reportDispute(${o.id})">⚠️ Пожаловаться на подмену</button>
+            ` : `<button class="btn btn-dark" onclick="deleteOffer(${o.id})">Удалить запись</button>`}
+          </div>
+        `;
+      }).join('');
+    }
+
+    async function createOffer() {
+      if (!tgUser.id) {
+        alert('Откройте приложение через кнопку меню внутри бота в Telegram!');
+        return;
+      }
+      const have = addMode === 'chest'
+        ? (document.getElementById('addNote').value.trim() || 'Открывайте сундучок!')
+        : aHave.value;
+      const want = addMode === 'exchange' ? aWant.value : '';
+      const link = document.getElementById('addLink').value.trim();
+
+      if (addMode === 'exchange' && have === want) {
+        alert('Выберите разных зверьков для обмена!');
+        return;
+      }
+      if (!link.startsWith('http')) {
+        alert('Вставьте корректную ссылку (начинается с https://...)');
+        return;
+      }
+
+      const btn = document.getElementById('pubBtn');
+      btn.disabled = true;
+      btn.textContent = 'Сохраняем...';
+
+      const res = await fetch(`${SUPABASE_URL}/offers`, {
+        method: 'POST',
+        headers: HEADERS,
+        body: JSON.stringify({
+          tg_user_id: tgUser.id,
+          first_name: myName,
+          username: tgUser.username || '',
+          deal_type: addMode,
+          item_have: have,
+          item_want: want,
+          link_have: link,
+          status: 'open'
+        })
+      });
+
+      btn.disabled = false;
+      setAddMode(addMode, document.querySelector('#page-add .sub-tab.active'));
+
+      if (!res.ok) {
+        alert('Ошибка сохранения: ' + await res.text());
+        return;
+      }
+
+      document.getElementById('addLink').value = '';
+      document.getElementById('addNote').value = '';
+      switchPage('board', document.querySelector('.nav-btn'));
+    }
+
+    async function proposeSwap(id, neededZver) {
+      if (!tgUser.id) return alert('Откройте приложение через кнопку меню бота!');
+      const link = prompt(`Вставьте вашу ссылку на зверька «${neededZver}» (https://market.yandex.ru/cc/...):`);
+      if (!link) return;
+      if (!link.trim().startsWith('http')) return alert('Неверная ссылка!');
+
+      await fetch(`${SUPABASE_URL}/offers?id=eq.${id}`, {
+        method: 'PATCH',
+        headers: HEADERS,
+        body: JSON.stringify({
+          link_want: link.trim(),
+          partner_id: tgUser.id,
+          partner_name: myName,
+          partner_username: tgUser.username || '',
+          status: 'completed'
+        })
+      });
+      alert('Сейф открыт! Обе ссылки теперь доступны в карточке.');
+      loadAll();
+    }
+
+    async function markFreeTaken(id) {
+      await fetch(`${SUPABASE_URL}/offers?id=eq.${id}`, {
+        method: 'PATCH',
+        headers: HEADERS,
+        body: JSON.stringify({ status: 'completed', partner_id: tgUser.id, partner_name: myName })
+      });
+      loadAll();
+    }
+
+    async function reportDispute(id) {
+      if (!confirm('Отметить сделку как спорную (подмена ссылки)? Рейтинг второго участника будет снижен.')) return;
+      await fetch(`${SUPABASE_URL}/offers?id=eq.${id}`, {
+        method: 'PATCH',
+        headers: HEADERS,
+        body: JSON.stringify({ is_disputed: true })
+      });
+      alert('Жалоба зафиксирована!');
+      loadAll();
+    }
+
+    async function deleteOffer(id) {
+      await fetch(`${SUPABASE_URL}/offers?id=eq.${id}`, { method: 'DELETE', headers: HEADERS });
+      loadAll();
+    }
+
+    async function loadChat() {
+      const list = document.getElementById('chatList');
+      const res = await fetch(`${SUPABASE_URL}/chat_messages?select=*&order=id.desc&limit=40`, { headers: HEADERS });
+      const msgs = await res.json();
+      if (!Array.isArray(msgs) || msgs.length === 0) {
+        list.innerHTML = '<div style="color:#8e8e93; font-size:13px;">Сообщений пока нет. Напишите первым!</div>';
+        return;
+      }
+      list.innerHTML = msgs.reverse().map(m => `
+        <div class="chat-msg">
+          <div class="chat-head">
+            <b style="color:#fff;">${m.first_name || 'Игрок'}</b>
+            <span>${formatStats(m.tg_user_id)}</span>
+          </div>
+          <div style="font-size:14px;">${m.text}</div>
+        </div>
+      `).join('');
+    }
+
+    async function sendChat() {
+      const input = document.getElementById('chatInput');
+      const text = input.value.trim();
+      if (!text) return;
+      input.value = '';
+      await fetch(`${SUPABASE_URL}/chat_messages`, {
+        method: 'POST',
+        headers: HEADERS,
+        body: JSON.stringify({
+          tg_user_id: tgUser.id,
+          first_name: myName,
+          username: tgUser.username || '',
+          text: text
+        })
+      });
+      loadChat();
+    }
+
+    function openExternal(url) {
+      if (!url) return;
+      if (tg?.openLink) tg.openLink(url);
+      else window.open(url, '_blank');
+    }
+
+    function openTips() {
+      if (tg?.openTelegramLink && TIPS_URL.includes('t.me')) tg.openTelegramLink(TIPS_URL);
+      else openExternal(TIPS_URL);
+    }
+
+    loadAll();
+  </script>
+</body>
+</html>
+```
