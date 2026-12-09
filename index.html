@@ -221,17 +221,22 @@
       btn.textContent = 'Публикуем...';
       btn.disabled = true;
 
-      await fetch(API_URL, {
-        method: 'POST',
-        headers: HEADERS,
-        body: JSON.stringify({
-          tg_user_id: user.id,
-          username: user.username || '',
-          deal_type: currentMode,
-          item_have: have,
-          item_want: want
-        })
-      });
+      const res = await fetch(API_URL, {
+  method: 'POST',
+  headers: HEADERS,
+  body: JSON.stringify({
+    tg_user_id: user.id,
+    username: user.username || '',
+    deal_type: currentMode,
+    item_have: have,
+    item_want: want
+  })
+});
+
+if (!res.ok) {
+  const errText = await res.text();
+  alert('Ошибка базы: ' + res.status + ' ' + errText);
+}
 
       btn.textContent = 'Опубликовать';
       btn.disabled = false;
