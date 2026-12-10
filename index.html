@@ -256,19 +256,6 @@
       'Prefer': 'return=representation'
     };
 
-    function checkSubscription() {
-      document.getElementById('subscription-screen').style.display = 'none';
-      localStorage.setItem('sub_checked', 'true');
-      loadAll();
-    }
-
-    window.addEventListener('DOMContentLoaded', () => {
-      if (localStorage.getItem('sub_checked') === 'true') {
-        document.getElementById('subscription-screen').style.display = 'none';
-        loadAll();
-      }
-    });
-
     const tg = window.Telegram?.WebApp;
     if (tg) { tg.ready(); tg.expand(); }
 
@@ -307,6 +294,19 @@
       pillsEl.innerHTML += `<button class="pill" onclick="selectPill('${z}', this)">${z}</button>`;
     });
     aWant.selectedIndex = 1;
+
+    function checkSubscription() {
+      document.getElementById('subscription-screen').style.display = 'none';
+      localStorage.setItem('sub_checked', 'true');
+      loadAll();
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      if (localStorage.getItem('sub_checked') === 'true') {
+        document.getElementById('subscription-screen').style.display = 'none';
+        loadAll();
+      }
+    });
 
     function openAdminPanel() {
       if (tgUser.id !== ADMIN_ID) return;
@@ -490,10 +490,8 @@
     function renderBoard() {
       const list = document.getElementById('boardList');
       let filtered = allOffers.filter(o => {
-        // СКРЫВАЕМ АРХИВНЫЕ И ЗАВЕРШЕННЫЕ СДЕЛКИ С ДОСКИ
         if (o.status === 'archived') return false;
         if (o.status === 'completed' && autoArchiveTimer(o)) {
-           // Автоматически архивируем, если время вышло
            fetch(`${SUPABASE_URL}/offers?id=eq.${o.id}`, {
              method: 'PATCH',
              headers: HEADERS,
