@@ -241,9 +241,17 @@
   </div>
 
   <script>
-    // Функция скрытия экрана подписки
+   // Проверяем при загрузке, нажимал ли уже человек кнопку
+    window.addEventListener('DOMContentLoaded', () => {
+      if (localStorage.getItem('sub_checked') === 'true') {
+        document.getElementById('subscription-screen').style.display = 'none';
+      }
+    });
+
+    // Функция скрытия экрана и запоминания нажатия
     function checkSubscription() {
       document.getElementById('subscription-screen').style.display = 'none';
+      localStorage.setItem('sub_checked', 'true');
     }
 
     const tg = window.Telegram?.WebApp;
