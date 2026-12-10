@@ -780,25 +780,31 @@
       const offer = allOffers.find(o => o.id === id);
       if (!offer) return;
 
+      // 1. Ставим флаг в базу
       await fetch(`${SUPABASE_URL}/offers?id=eq.${id}`, {
         method: 'PATCH',
         headers: HEADERS,
         body: JSON.stringify({ is_disputed: true })
       });
 
+      // 2. Отправляем уведомление
       try {
+        const payload = {
+          offer_id: offer.id,
+          item_have: offer.item_have,
+          item_want: offer.item_want,
+          link_have: offer.link_have,
+          link_want: offer.link_want,
+          author_name: offer.first_name,
+          partner_name: offer.partner_name || 'Неизвестен',
+          reporter_name: myName,
+          accused_name: offer.partner_name || 'Создатель'
+        };
+
         await fetch('https://owkdoinhtwakiutowfmj.supabase.co/functions/v1/clever-handler', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            offer_id: offer.id,
-            item_have: offer.item_have,
-            item_want: offer.item_want,
-            link_have: offer.link_have,
-            link_want: offer.link_want,
-            author_name: offer.first_name,
-            partner_name: offer.partner_name || 'Неизвестен'
-          })
+          body: JSON.stringify(payload)
         });
       } catch (e) {
         console.error('Ошибка отправки уведомления', e);
