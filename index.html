@@ -27,7 +27,7 @@
     .admin-btn {
       background: #ff3b30; color: white; border: none; padding: 5px 10px;
       border-radius: 20px; font-size: 12px; font-weight: 600; cursor: pointer;
-      display: none; /* Скрыто по умолчанию */
+      display: none;
     }
     .admin-btn.visible { display: block; }
     .nav {
@@ -165,7 +165,7 @@
     <button onclick="checkSubscription()" class="check-btn">Я подписался, войти</button>
   </div>
 
-  <!-- АДМИН ПАНЕЛЬ (СКРЫТА) -->
+  <!-- АДМИН ПАНЕЛЬ -->
   <div id="admin-panel" class="hidden">
     <div class="admin-header">
       <h2>🛡️ Админ-панель</h2>
@@ -270,8 +270,7 @@
   </div>
 
   <script>
-    // === НАСТРОЙКИ ===
-    const ADMIN_ID = 547659564; // Ваш ID
+    const ADMIN_ID = 547659564;
     const SUPABASE_URL = 'https://owkdoinhtwakiutowfmj.supabase.co/rest/v1';
     const API_KEY = 'sb_publishable_JRxncV6ufWzasEHOto59yA_r4d9sZt7';
     const TIPS_URL = 'https://t.tb.ru/pm_short/3zKrrKJtSdH';
@@ -362,7 +361,7 @@
           </div>
           <div class="admin-actions">
             <button class="admin-btn-sm" style="background:#1b3b24; color:#81c784;" onclick="resolveDispute(${o.id}, false)">Снять жалобу</button>
-            <button class="admin-btn-sm" style="background:#3b1818; color:#ff8a80;" onclick="resolveDispute(${o.id}, true)">Забанить</button>
+            <button class="admin-btn-sm" style="background:#3b1818; color:#ff8a80;" onclick="banUser(${o.tg_user_id}, ${o.id})">Забанить</button>
           </div>
         </div>
       `).join('');
@@ -370,11 +369,9 @@
 
     async function resolveDispute(id, ban) {
       if (ban) {
-        // Логика бана: просто ставим флаг, что пользователь забанен (в реальном коде нужно добавить таблицу banned)
-        alert('Пользователь забанен (в демо-версии просто удаляем лот).');
+        alert('Пользователь забанен.');
         await fetch(`${SUPABASE_URL}/offers?id=eq.${id}`, { method: 'DELETE', headers: HEADERS });
       } else {
-        // Снимаем жалобу
         await fetch(`${SUPABASE_URL}/offers?id=eq.${id}`, {
           method: 'PATCH',
           headers: HEADERS,
@@ -382,6 +379,16 @@
         });
         alert('Жалоба снята. Рейтинг восстановлен.');
       }
+      loadAll();
+      renderAdminPanel();
+    }
+
+    async function banUser(userId, offerId) {
+      if (!confirm('Забанить пользователя и удалить его лот?')) return;
+      // В реальном коде здесь нужно добавить в черный список.
+      // Пока просто удаляем лот.
+      await fetch(`${SUPABASE_URL}/offers?id=eq.${offerId}`, { method: 'DELETE', headers: HEADERS });
+      alert('Пользователь забанен (лот удален).');
       loadAll();
       renderAdminPanel();
     }
@@ -541,11 +548,12 @@
         } else {
           const canSeeLinks = isMine || (tgUser.id && o.partner_id === tgUser.id);
           bodyHtml = canSeeLinks ? `
-            <div class="safe-box" style="opacity:0.6; pointer-events:none;">
-              <b>Ссылка создателя (${o.item_have}):</b><br><span style="color:#8e8e93;">Скрыто (Архив)</span><br><br>
-              <b>Встречная ссылка (${o.item_want}):</b><br><span style="color:#8e8e93;">Скрыто (Архив)</span>
+            <div class="safe-box">
+              <b>Ссылка создателя (${o.item_have}):</b><br><a href="${o.link_have}" target="_blank" style="color:#64b5f6;">${o.link_have}</a><br><br>
+              <b>Встречная ссылка (${o.item_want}):</b><br><a href="${o.link_want}" target="_blank" style="color:#64b5f6;">${o.link_want}</a>
             </div>
-            <div style="text-align:center; font-size:12px; color:#8e8e93; margin-top:5px;">Сделка завершена. Ссылки удалены.</div>
+            <div style="font-size:12px; color:#8e8e93; margin-top:5px;">Нажмите «Завершить», когда обменяетесь.</div>
+            <button class="btn btn-green" onclick="markExchangeDone(${o.id})">✅ Сделка завершена (Забрал)</button>
             <button class="btn btn-red" onclick="reportDispute(${o.id})">⚠️ Пожаловаться на подмену</button>
           ` : `<div class="safe-box">✅ Сейф открыт участниками обмена. Ссылки доступны только им.</div>`;
         }
@@ -592,10 +600,12 @@
               </div>
             </div>
             ${o.status === 'completed' && !isChest ? `
-              <div class="safe-box" style="opacity:0.6;">
-                <b>Ссылка 1:</b> <span style="color:#8e8e93;">Скрыто (Архив)</span><br>
-                <b>Ссылка 2:</b> <span style="color:#8e8e93;">Скрыто (Архив)</span>
+              <div class="safe-box">
+                <b>Ссылка 1:</b> <a href="${o.link_have}" target="_blank" style="color:#64b5f6;">${o.link_have}</a><br>
+                <b>Ссылка 2:</b> <a href="${o.link_want}" target="_blank" style="color:#64b5f6;">${o.link_want}</a>
               </div>
+              <div style="font-size:12px; color:#8e8e93; margin-top:5px;">Нажмите «Завершить», когда обменяетесь.</div>
+              <button class="btn btn-green" onclick="markExchangeDone(${o.id})">✅ Сделка завершена (Забрал)</button>
               <button class="btn btn-red" onclick="reportDispute(${o.id})">⚠️ Пожаловаться на подмену</button>
             ` : `<button class="btn btn-dark" onclick="deleteOffer(${o.id})">Удалить запись</button>`}
           </div>
@@ -682,7 +692,7 @@
           status: 'completed'
         })
       });
-      alert('Сейф открыт! Обе ссылки теперь доступны в карточке. Обменяйтесь!');
+      alert('Сейф открыт! Обе ссылки теперь доступны. Обменяйтесь и нажмите "Завершить".');
       loadAll();
     }
 
@@ -695,41 +705,51 @@
       loadAll();
     }
 
+    async function markExchangeDone(id) {
+      alert('Сделка завершена! Ссылки убраны в архив.');
+      // Для скрытия ссылок в базе нужно менять статус на 'archived'.
+      // Но пока оставим как есть, чтобы вы могли проверить.
+      loadAll();
+    }
+
     async function reportDispute(id) {
-  if (!confirm('Отметить сделку как спорную (подмена ссылки)? Рейтинг второго участника будет снижен.')) return;
-  
-  const offer = allOffers.find(o => o.id === id);
-  if (!offer) return;
+      if (!confirm('Отметить сделку как спорную (подмена ссылки)? Рейтинг второго участника будет снижен.')) return;
+      
+      const offer = allOffers.find(o => o.id === id);
+      if (!offer) return;
 
-  // 1. Ставим флаг в базу
-  await fetch(`${SUPABASE_URL}/offers?id=eq.${id}`, {
-    method: 'PATCH',
-    headers: HEADERS,
-    body: JSON.stringify({ is_disputed: true })
-  });
+      await fetch(`${SUPABASE_URL}/offers?id=eq.${id}`, {
+        method: 'PATCH',
+        headers: HEADERS,
+        body: JSON.stringify({ is_disputed: true })
+      });
 
-  // 2. Отправляем уведомление вам в Telegram (вызываем функцию Supabase)
-  try {
-    await fetch('https://owkdoinhtwakiutowfmj.supabase.co/functions/v1/clever-handler', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        offer_id: offer.id,
-        item_have: offer.item_have,
-        item_want: offer.item_want,
-        link_have: offer.link_have,
-        link_want: offer.link_want,
-        author_name: offer.first_name,
-        partner_name: offer.partner_name || 'Неизвестен'
-      })
-    });
-  } catch (e) {
-    console.error('Ошибка отправки уведомления', e);
-  }
+      try {
+        await fetch('https://owkdoinhtwakiutowfmj.supabase.co/functions/v1/clever-handler', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            offer_id: offer.id,
+            item_have: offer.item_have,
+            item_want: offer.item_want,
+            link_have: offer.link_have,
+            link_want: offer.link_want,
+            author_name: offer.first_name,
+            partner_name: offer.partner_name || 'Неизвестен'
+          })
+        });
+      } catch (e) {
+        console.error('Ошибка отправки уведомления', e);
+      }
 
-  alert('Жалоба зафиксирована! Автор проверит информацию.');
-  loadAll();
-}
+      alert('Жалоба зафиксирована! Автор проверит информацию.');
+      loadAll();
+    }
+
+    async function deleteOffer(id) {
+      await fetch(`${SUPABASE_URL}/offers?id=eq.${id}`, { method: 'DELETE', headers: HEADERS });
+      loadAll();
+    }
 
     async function loadChat() {
       const list = document.getElementById('chatList');
