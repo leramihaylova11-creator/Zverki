@@ -696,20 +696,40 @@
     }
 
     async function reportDispute(id) {
-      if (!confirm('Отметить сделку как спорную (подмена ссылки)? Рейтинг второго участника будет снижен.')) return;
-      await fetch(`${SUPABASE_URL}/offers?id=eq.${id}`, {
-        method: 'PATCH',
-        headers: HEADERS,
-        body: JSON.stringify({ is_disputed: true })
-      });
-      alert('Жалоба зафиксирована!');
-      loadAll();
-    }
+  if (!confirm('Отметить сделку как спорную (подмена ссылки)? Рейтинг второго участника будет снижен.')) return;
+  
+  const offer = allOffers.find(o => o.id === id);
+  if (!offer) return;
 
-    async function deleteOffer(id) {
-      await fetch(`${SUPABASE_URL}/offers?id=eq.${id}`, { method: 'DELETE', headers: HEADERS });
-      loadAll();
-    }
+  // 1. Ставим флаг в базу
+  await fetch(`${SUPABASE_URL}/offers?id=eq.${id}`, {
+    method: 'PATCH',
+    headers: HEADERS,
+    body: JSON.stringify({ is_disputed: true })
+  });
+
+  // 2. Отправляем уведомление вам в Telegram (вызываем функцию Supabase)
+  try {
+    await fetch('https://owkdoinhtwakiutowfmj.supabase.co/functions/v1/clever-handler', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        offer_id: offer.id,
+        item_have: offer.item_have,
+        item_want: offer.item_want,
+        link_have: offer.link_have,
+        link_want: offer.link_want,
+        author_name: offer.first_name,
+        partner_name: offer.partner_name || 'Неизвестен'
+      })
+    });
+  } catch (e) {
+    console.error('Ошибка отправки уведомления', e);
+  }
+
+  alert('Жалоба зафиксирована! Автор проверит информацию.');
+  loadAll();
+}
 
     async function loadChat() {
       const list = document.getElementById('chatList');
