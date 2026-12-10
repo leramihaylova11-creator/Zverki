@@ -259,6 +259,7 @@
     function checkSubscription() {
       document.getElementById('subscription-screen').style.display = 'none';
       localStorage.setItem('sub_checked', 'true');
+      loadAll(); // <--- Добавили эту строчку
     }
 
     window.addEventListener('DOMContentLoaded', () => {
