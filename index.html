@@ -69,7 +69,7 @@
     .b-chest { background: #4a3514; color: #ffd54f; }
     .b-done { background: #1b3b24; color: #81c784; }
     .b-dispute { background: #4a1c1c; color: #ff8a80; }
-    .b-iphone { background: #2b1b3d; color: #ce93d8; } /* Новый стиль для iPhone */
+    .b-iphone { background: #2b1b3d; color: #ce93d8; }
     .safe-box {
       background: #121214; border: 1px solid #2c2c2e; border-radius: 12px;
       padding: 10px 12px; font-size: 12px; color: #d1d1d6; margin: 10px 0;
@@ -259,7 +259,7 @@
     function checkSubscription() {
       document.getElementById('subscription-screen').style.display = 'none';
       localStorage.setItem('sub_checked', 'true');
-      loadAll(); // <--- Добавили эту строчку
+      loadAll();
     }
 
     window.addEventListener('DOMContentLoaded', () => {
@@ -393,7 +393,6 @@
       const isChest = f === 'chest';
       const isIphone = f === 'iphone';
       
-      // Скрываем фильтры для сундучков и iphone
       document.getElementById('pairFilterBox').classList.toggle('hidden', isChest || isIphone);
       document.getElementById('zverPills').classList.toggle('hidden', isChest || isIphone);
       
@@ -489,7 +488,6 @@
     function renderBoard() {
       const list = document.getElementById('boardList');
       let filtered = allOffers.filter(o => {
-        // Для iPhone фильтруем по типу
         if (boardFilter === 'iphone' && o.deal_type !== 'iphone') return false;
         if (boardFilter !== 'ALL' && boardFilter !== 'iphone' && boardFilter !== 'chest' && o.deal_type !== boardFilter) return false;
         
@@ -543,4 +541,323 @@
             <div class="safe-box">Ссылка:<br><a href="${o.link_have}" target="_blank" style="color:#ffd54f;">${o.link_have || 'Ссылка не указана'}</a></div>
             <div class="btn-row">
               <button class="btn btn-white" onclick="openExternal('${o.link_have}')">${isIphone ? '📱 Перейти и проголосовать' : '📦 Открыть сундучок'}</button>
-              ${!isDone && !isArchived && isIphone ? `<button
+              ${!isDone && !isArchived && isIphone ? `<button class="btn btn-green" style="width:auto; padding:0 14px;" onclick="markIphoneDone(${o.id})">✅ Проголосовал</button>` : ''}
+              ${isMine && !isDone && !isArchived ? `<button class="btn btn-dark" style="width:auto; padding:0 14px;" onclick="deleteOffer(${o.id})">Удалить</button>` : ''}
+            </div>
+          `;
+        } else if (isFree) {
+          bodyHtml = `
+            <div class="safe-box">Ссылка на передачу:<br><a href="${o.link_have}" target="_blank" style="color:#64b5f6;">${o.link_have || 'Ссылка не указана'}</a></div>
+            <div class="btn-row">
+              <button class="btn btn-white" onclick="openExternal('${o.link_have}')">🎁 Открыть ссылку и забрать</button>
+              ${!isDone && !isArchived && (isMine || isPartner) ? `<button class="btn btn-green" style="width:auto; padding:0 14px;" onclick="markFreeTaken(${o.id})">✅ Забрал</button>` : ''}
+            </div>
+          `;
+        } else if (!isDone && !isArchived) {
+          bodyHtml = `
+            <div class="safe-box">🔒 Ссылка создателя в сейфе. Загрузи свою ссылку и договорись с человеком в чате.</div>
+            ${!isMine
+              ? `<div class="btn-row">
+                   <button class="btn btn-white" onclick="proposeSwap(${o.id}, '${o.item_want}')">🔒 Предложить обмен</button>
+                   <button class="btn btn-dark" style="width:auto; padding:0 14px;" onclick="contactPartner('${o.username}', '${o.first_name}', ${o.id})">💬 Связаться</button>
+                 </div>`
+              : `<button class="btn btn-dark" onclick="deleteOffer(${o.id})">Удалить мой лот</button>`}
+          `;
+        } else if (isDone && !isArchived) {
+          const canSeeLinks = isMine || isPartner;
+          bodyHtml = canSeeLinks ? `
+            <div class="safe-box">
+              <b>Ссылка создателя (${o.item_have}):</b><br><a href="${o.link_have}" target="_blank" style="color:#64b5f6;">${o.link_have}</a><br><br>
+              <b>Встречная ссылка (${o.item_want}):</b><br><a href="${o.link_want}" target="_blank" style="color:#64b5f6;">${o.link_want}</a>
+            </div>
+            <div style="font-size:12px; color:#8e8e93; margin-top:5px;">Один из вас должен нажать «Завершить».</div>
+            <button class="btn btn-green" onclick="markExchangeDone(${o.id})">✅ Сделка завершена (Забрал)</button>
+            <button class="btn btn-red" onclick="reportDispute(${o.id})">⚠️ Пожаловаться на подмену</button>
+          ` : `<div class="safe-box">✅ Сейф открыт участниками обмена. Ссылки доступны только им.</div>`;
+        } else if (isArchived) {
+           const canSeeLinks = isMine || isPartner;
+           bodyHtml = canSeeLinks ? `
+            <div class="safe-box">
+              <b>Ссылка создателя (${o.item_have}):</b><br><a href="${o.link_have}" target="_blank" style="color:#64b5f6;">${o.link_have}</a><br><br>
+              <b>Встречная ссылка (${o.item_want}):</b><br><a href="${o.link_want}" target="_blank" style="color:#64b5f6;">${o.link_want}</a>
+            </div>
+            <div class="safe-box" style="background:#2c2246; color:#b39ddb; border:none;">📂 Сделка в архиве. Время на жалобу истекло.</div>
+          ` : `<div class="safe-box">✅ Сделка в архиве.</div>`;
+        }
+
+        return `
+          <div class="card">
+            <div class="card-top">
+              <div>
+                <div class="card-title">${title}</div>
+                <div class="card-sub">Автор: ${author} · ${formatStats(o.tg_user_id)}</div>
+              </div>
+              <div class="badges">${badges}</div>
+            </div>
+            ${bodyHtml}
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderMine() {
+      const list = document.getElementById('mineList');
+      let mine = allOffers.filter(o => tgUser.id && (o.tg_user_id === tgUser.id || o.partner_id === tgUser.id));
+
+      if (mineTab === 'active') {
+        mine = mine.filter(o => o.status !== 'archived');
+      } else {
+        mine = mine.filter(o => o.status === 'archived');
+      }
+
+      if (mine.length === 0) {
+        list.innerHTML = `<div class="card" style="text-align:center; color:#8e8e93;">${mineTab === 'active' ? 'Нет активных сделок' : 'Архив пуст'}</div>`;
+        return;
+      }
+
+      list.innerHTML = mine.map(o => {
+        const isChest = o.deal_type === 'chest';
+        const isIphone = o.deal_type === 'iphone';
+        const author = o.first_name || o.username || 'Игрок';
+        const partner = o.partner_name || o.partner_username || 'Ожидается';
+        let title = isChest ? `📦 Сундучок: ${o.item_have}` : `🐾 ${o.item_have} ${o.item_want ? '⇄ ' + o.item_want : '(Даром)'}`;
+        if (isIphone) title = `📱 Ссылка на iPhone: ${o.item_have}`;
+        
+        const isDone = o.status === 'completed' || o.status === 'archived';
+        const isArchived = o.status === 'archived';
+
+        return `
+          <div class="card">
+            <div class="card-top">
+              <div>
+                <div class="card-title">${title}</div>
+                <div class="card-sub">Создал: ${author} (${formatStats(o.tg_user_id)})${!isChest && !isIphone ? `<br>Пара: ${partner} ${o.partner_id ? '(' + formatStats(o.partner_id) + ')' : ''}` : ''}</div>
+              </div>
+              <div class="badges">
+                ${o.is_disputed ? '<span class="badge b-dispute">⚠️ Жалоба / Спор</span>' : ''}
+                ${isArchived ? '<span class="badge b-done">📂 Архив</span>' : ''}
+              </div>
+            </div>
+            ${isDone && !isChest && !isIphone ? `
+              <div class="safe-box">
+                <b>Ссылка 1:</b> <a href="${o.link_have}" target="_blank" style="color:#64b5f6;">${o.link_have}</a><br>
+                <b>Ссылка 2:</b> <a href="${o.link_want}" target="_blank" style="color:#64b5f6;">${o.link_want}</a>
+              </div>
+              ${!isArchived ? `
+                <div style="font-size:12px; color:#8e8e93; margin-top:5px;">Нажмите «Завершить», когда обменяетесь.</div>
+                <button class="btn btn-green" onclick="markExchangeDone(${o.id})">✅ Сделка завершена (Забрал)</button>
+                <button class="btn btn-red" onclick="reportDispute(${o.id})">⚠️ Пожаловаться на подмену</button>
+              ` : `
+                <div style="font-size:12px; color:#b39ddb; margin-top:5px; text-align:center;">Сделка завершена. Ссылки в архиве.</div>
+              `}
+            ` : `<button class="btn btn-dark" onclick="deleteOffer(${o.id})">Удалить запись</button>`}
+          </div>
+        `;
+      }).join('');
+    }
+
+    async function createOffer() {
+      if (!tgUser.id) {
+        alert('Откройте приложение через кнопку меню внутри бота в Telegram!');
+        return;
+      }
+      const have = addMode === 'chest' || addMode === 'iphone'
+        ? (document.getElementById('addNote').value.trim() || 'Ссылка на iPhone')
+        : aHave.value;
+      const want = addMode === 'exchange' ? aWant.value : '';
+      const link = document.getElementById('addLink').value.trim();
+
+      if (!link.startsWith('https://market.yandex.ru/')) {
+        alert('Ошибка: разрешены только ссылки с доменом market.yandex.ru/');
+        return;
+      }
+
+      if (addMode === 'exchange' && have === want) {
+        alert('Выберите разных зверьков для обмена!');
+        return;
+      }
+
+      const btn = document.getElementById('pubBtn');
+      btn.disabled = true;
+      btn.textContent = 'Сохраняем...';
+
+      const res = await fetch(`${SUPABASE_URL}/offers`, {
+        method: 'POST',
+        headers: HEADERS,
+        body: JSON.stringify({
+          tg_user_id: tgUser.id,
+          first_name: myName,
+          username: tgUser.username || '',
+          deal_type: addMode,
+          item_have: have,
+          item_want: want,
+          link_have: link,
+          status: 'open'
+        })
+      });
+
+      btn.disabled = false;
+      setAddMode(addMode, document.querySelector('#page-add .sub-tab.active'));
+
+      if (!res.ok) {
+        alert('Ошибка сохранения: ' + await res.text());
+        return;
+      }
+
+      document.getElementById('addLink').value = '';
+      document.getElementById('addNote').value = '';
+      switchPage('board', document.querySelector('.nav-btn'));
+    }
+
+    function contactPartner(username, name, offerId) {
+      if (username) {
+        if (tg?.openTelegramLink) tg.openTelegramLink(`https://t.me/${username}`);
+        else window.open(`https://t.me/${username}`, '_blank');
+      } else {
+        alert(`У автора ${name} нет @username. Напишите в общий чат!`);
+      }
+    }
+
+    async function proposeSwap(id, neededZver) {
+      if (!tgUser.id) return alert('Откройте приложение через кнопку меню бота!');
+      const link = prompt(`Вставьте вашу ссылку на зверька «${neededZver}» (https://market.yandex.ru/cc/...):`);
+      if (!link) return;
+      if (!link.trim().startsWith('https://market.yandex.ru/')) return alert('Неверная ссылка! Только Яндекс Маркет.');
+
+      await fetch(`${SUPABASE_URL}/offers?id=eq.${id}`, {
+        method: 'PATCH',
+        headers: HEADERS,
+        body: JSON.stringify({
+          link_want: link.trim(),
+          partner_id: tgUser.id,
+          partner_name: myName,
+          partner_username: tgUser.username || '',
+          status: 'completed'
+        })
+      });
+      alert('Сейф открыт! Обе ссылки доступны. Обменяйтесь. Через 10 минут сделка уйдёт в архив автоматически.');
+      loadAll();
+    }
+
+    async function markFreeTaken(id) {
+      await fetch(`${SUPABASE_URL}/offers?id=eq.${id}`, {
+        method: 'PATCH',
+        headers: HEADERS,
+        body: JSON.stringify({ status: 'completed', partner_id: tgUser.id, partner_name: myName })
+      });
+      loadAll();
+    }
+
+    async function markIphoneDone(id) {
+      await fetch(`${SUPABASE_URL}/offers?id=eq.${id}`, {
+        method: 'PATCH',
+        headers: HEADERS,
+        body: JSON.stringify({ status: 'archived', partner_id: tgUser.id, partner_name: myName })
+      });
+      alert('Спасибо за голос! Ссылка убрана с доски.');
+      loadAll();
+    }
+
+    async function markExchangeDone(id) {
+      if (!confirm('Вы уверены, что обмен прошёл успешно? Сделка перейдёт в архив, и вы больше не сможете пожаловаться.')) return;
+      
+      await fetch(`${SUPABASE_URL}/offers?id=eq.${id}`, {
+        method: 'PATCH',
+        headers: HEADERS,
+        body: JSON.stringify({ status: 'archived' })
+      });
+      alert('Сделка завершена! Ссылки убраны в архив.');
+      loadAll();
+    }
+
+    async function reportDispute(id) {
+      if (!confirm('Отметить сделку как спорную (подмена ссылки)? Рейтинг второго участника будет снижен.')) return;
+      
+      const offer = allOffers.find(o => o.id === id);
+      if (!offer) return;
+
+      await fetch(`${SUPABASE_URL}/offers?id=eq.${id}`, {
+        method: 'PATCH',
+        headers: HEADERS,
+        body: JSON.stringify({ is_disputed: true })
+      });
+
+      try {
+        await fetch('https://owkdoinhtwakiutowfmj.supabase.co/functions/v1/clever-handler', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            offer_id: offer.id,
+            item_have: offer.item_have,
+            item_want: offer.item_want,
+            link_have: offer.link_have,
+            link_want: offer.link_want,
+            author_name: offer.first_name,
+            partner_name: offer.partner_name || 'Неизвестен'
+          })
+        });
+      } catch (e) {
+        console.error('Ошибка отправки уведомления', e);
+      }
+
+      alert('Жалоба зафиксирована! Автор проверит информацию.');
+      loadAll();
+    }
+
+    async function deleteOffer(id) {
+      await fetch(`${SUPABASE_URL}/offers?id=eq.${id}`, { method: 'DELETE', headers: HEADERS });
+      loadAll();
+    }
+
+    async function loadChat() {
+      const list = document.getElementById('chatList');
+      const res = await fetch(`${SUPABASE_URL}/chat_messages?select=*&order=id.desc&limit=40`, { headers: HEADERS });
+      const msgs = await res.json();
+      if (!Array.isArray(msgs) || msgs.length === 0) {
+        list.innerHTML = '<div style="color:#8e8e93; font-size:13px;">Сообщений пока нет. Напишите первым!</div>';
+        return;
+      }
+      list.innerHTML = msgs.reverse().map(m => `
+        <div class="chat-msg">
+          <div class="chat-head">
+            <b style="color:#fff;">${m.first_name || 'Игрок'}</b>
+            <span>${formatStats(m.tg_user_id)}</span>
+          </div>
+          <div style="font-size:14px;">${m.text}</div>
+        </div>
+      `).join('');
+    }
+
+    async function sendChat() {
+      const input = document.getElementById('chatInput');
+      const text = input.value.trim();
+      if (!text) return;
+      input.value = '';
+      await fetch(`${SUPABASE_URL}/chat_messages`, {
+        method: 'POST',
+        headers: HEADERS,
+        body: JSON.stringify({
+          tg_user_id: tgUser.id,
+          first_name: myName,
+          username: tgUser.username || '',
+          text: text
+        })
+      });
+      loadChat();
+    }
+
+    function openExternal(url) {
+      if (!url) return;
+      if (tg?.openLink) tg.openLink(url);
+      else window.open(url, '_blank');
+    }
+
+    function openTips() {
+      if (tg?.openTelegramLink && TIPS_URL.includes('t.me')) tg.openTelegramLink(TIPS_URL);
+      else openExternal(TIPS_URL);
+    }
+
+    loadAll();
+  </script>
+</body>
+</html>
