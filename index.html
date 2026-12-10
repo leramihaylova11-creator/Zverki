@@ -265,6 +265,7 @@
     window.addEventListener('DOMContentLoaded', () => {
       if (localStorage.getItem('sub_checked') === 'true') {
         document.getElementById('subscription-screen').style.display = 'none';
+        loadAll();
       }
     });
 
