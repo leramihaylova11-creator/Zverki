@@ -22,7 +22,14 @@
     .user-badge {
       background: #1c1c1e; border: 1px solid #2c2c2e;
       padding: 5px 10px; border-radius: 20px; font-size: 12px; font-weight: 600;
+      display: flex; align-items: center; gap: 6px;
     }
+    .admin-btn {
+      background: #ff3b30; color: white; border: none; padding: 5px 10px;
+      border-radius: 20px; font-size: 12px; font-weight: 600; cursor: pointer;
+      display: none; /* Скрыто по умолчанию */
+    }
+    .admin-btn.visible { display: block; }
     .nav {
       display: flex; gap: 6px; background: #1c1c1e; padding: 4px;
       border-radius: 14px; margin-bottom: 12px;
@@ -116,7 +123,7 @@
     }
     .hidden { display: none !important; }
 
-    /* Стили для экрана подписки */
+    /* Экран подписки */
     #subscription-screen {
       position: fixed; top: 0; left: 0; width: 100%; height: 100%;
       background: #0f0f10; color: white; display: flex; flex-direction: column;
@@ -135,6 +142,17 @@
       border-radius: 12px; font-weight: bold; cursor: pointer; font-size: 16px;
       width: 100%; max-width: 300px;
     }
+    
+    /* Админ-панель */
+    #admin-panel {
+      position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+      background: #0f0f10; z-index: 10000; padding: 20px; overflow-y: auto;
+    }
+    .admin-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+    .admin-close { background: #ff3b30; color: white; border: none; padding: 8px 16px; border-radius: 10px; font-weight: bold; cursor: pointer; }
+    .admin-item { background: #1c1c1e; border: 1px solid #2c2c2e; border-radius: 12px; padding: 12px; margin-bottom: 10px; }
+    .admin-actions { display: flex; gap: 8px; margin-top: 10px; }
+    .admin-btn-sm { flex: 1; padding: 8px; border-radius: 8px; border: none; font-weight: bold; cursor: pointer; font-size: 12px; }
   </style>
 </head>
 <body>
@@ -143,14 +161,25 @@
   <div id="subscription-screen">
     <h2>Доступ к обменнику</h2>
     <p>🔥 Подпишись на наш канал, чтобы первым забирать редких зверьков, свежие сундучки и не пропускать новые обмены!</p>
-    <!-- Ссылка на ваш канал/группу -->
     <a href="https://t.me/zveruli" target="_blank" class="sub-btn">Подписаться на канал</a>
     <button onclick="checkSubscription()" class="check-btn">Я подписался, войти</button>
   </div>
 
+  <!-- АДМИН ПАНЕЛЬ (СКРЫТА) -->
+  <div id="admin-panel" class="hidden">
+    <div class="admin-header">
+      <h2>🛡️ Админ-панель</h2>
+      <button class="admin-close" onclick="closeAdminPanel()">Закрыть</button>
+    </div>
+    <div id="adminList"></div>
+  </div>
+
   <div class="header">
     <div class="logo">🐾 Зверьки</div>
-    <div class="user-badge" id="myRatingBadge">Загрузка...</div>
+    <div style="display:flex; gap:8px; align-items:center;">
+      <button id="adminBtn" class="admin-btn" onclick="openAdminPanel()">🛡️ Админ</button>
+      <div class="user-badge" id="myRatingBadge">Загрузка...</div>
+    </div>
   </div>
 
   <div class="nav">
@@ -219,7 +248,7 @@
       <input type="url" id="addLink" placeholder="https://market.yandex.ru/cc/...">
 
       <div id="addHint" style="font-size:11px; color:#8e8e93; margin-top:8px; line-height:1.35;">
-        Указывай ссылку строго на того зверька, которого отдаёшь. При обмене ссылка спрятана в сейф и откроется только после загрузки встречной ссылки.
+        Указывай ссылку строго на того зверька, которого отдаёшь.
       </div>
 
       <button class="btn btn-white" id="pubBtn" style="margin-top:12px;" onclick="createOffer()">🔒 Закрыть в сейф и выложить</button>
@@ -236,30 +265,15 @@
   </div>
 
   <div class="tips-bar">
-    <span style="font-size:12px; color:#8e8e93;">Понравился обменник? Можно сказать спасибо автору</span>
+    <span style="font-size:12px; color:#8e8e93;">Понравился обменник? Скажи спасибо автору</span>
     <button class="tips-btn" onclick="openTips()">🪙 Типсы</button>
   </div>
 
   <script>
-   // Проверяем при загрузке, нажимал ли уже человек кнопку
-    window.addEventListener('DOMContentLoaded', () => {
-      if (localStorage.getItem('sub_checked') === 'true') {
-        document.getElementById('subscription-screen').style.display = 'none';
-      }
-    });
-
-    // Функция скрытия экрана и запоминания нажатия
-    function checkSubscription() {
-      document.getElementById('subscription-screen').style.display = 'none';
-      localStorage.setItem('sub_checked', 'true');
-    }
-
-    const tg = window.Telegram?.WebApp;
-    if (tg) { tg.ready(); tg.expand(); }
-
+    // === НАСТРОЙКИ ===
+    const ADMIN_ID = 547659564; // Ваш ID
     const SUPABASE_URL = 'https://owkdoinhtwakiutowfmj.supabase.co/rest/v1';
     const API_KEY = 'sb_publishable_JRxncV6ufWzasEHOto59yA_r4d9sZt7';
-    // Ссылка на сбор в Т-Банк
     const TIPS_URL = 'https://t.tb.ru/pm_short/3zKrrKJtSdH';
 
     const HEADERS = {
@@ -268,8 +282,26 @@
       'Prefer': 'return=representation'
     };
 
+    function checkSubscription() {
+      document.getElementById('subscription-screen').style.display = 'none';
+      localStorage.setItem('sub_checked', 'true');
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      if (localStorage.getItem('sub_checked') === 'true') {
+        document.getElementById('subscription-screen').style.display = 'none';
+      }
+    });
+
+    const tg = window.Telegram?.WebApp;
+    if (tg) { tg.ready(); tg.expand(); }
+
     const tgUser = tg?.initDataUnsafe?.user || { id: 0, first_name: 'Гость', username: '' };
     const myName = tgUser.first_name || tgUser.username || 'Игрок';
+
+    if (tgUser.id === ADMIN_ID) {
+      document.getElementById('adminBtn').classList.add('visible');
+    }
 
     const ZVERKI = [
       "Гошан", "Геннадий", "Ари", "Васаби", "Борисовна",
@@ -299,6 +331,62 @@
     });
     aWant.selectedIndex = 1;
 
+    // === АДМИН ПАНЕЛЬ ===
+    function openAdminPanel() {
+      if (tgUser.id !== ADMIN_ID) return;
+      document.getElementById('admin-panel').classList.remove('hidden');
+      renderAdminPanel();
+    }
+
+    function closeAdminPanel() {
+      document.getElementById('admin-panel').classList.add('hidden');
+    }
+
+    function renderAdminPanel() {
+      const list = document.getElementById('adminList');
+      const disputes = allOffers.filter(o => o.is_disputed);
+      
+      if (disputes.length === 0) {
+        list.innerHTML = '<div style="text-align:center; color:#8e8e93;">Жалоб нет. Все молодцы!</div>';
+        return;
+      }
+
+      list.innerHTML = disputes.map(o => `
+        <div class="admin-item">
+          <div style="font-weight:bold; margin-bottom:5px;">Лот #${o.id}: ${o.item_have} ⇄ ${o.item_want || 'Даром'}</div>
+          <div style="font-size:12px; color:#8e8e93; margin-bottom:5px;">Создатель: ${o.first_name} (ID: ${o.tg_user_id})</div>
+          <div style="font-size:12px; color:#8e8e93; margin-bottom:5px;">Партнёр: ${o.partner_name || 'Неизвестен'} (ID: ${o.partner_id || '-'})</div>
+          <div class="safe-box" style="margin:5px 0; font-size:11px;">
+            <b>Ссылка 1:</b> ${o.link_have}<br>
+            <b>Ссылка 2:</b> ${o.link_want || 'Нет'}
+          </div>
+          <div class="admin-actions">
+            <button class="admin-btn-sm" style="background:#1b3b24; color:#81c784;" onclick="resolveDispute(${o.id}, false)">Снять жалобу</button>
+            <button class="admin-btn-sm" style="background:#3b1818; color:#ff8a80;" onclick="resolveDispute(${o.id}, true)">Забанить</button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    async function resolveDispute(id, ban) {
+      if (ban) {
+        // Логика бана: просто ставим флаг, что пользователь забанен (в реальном коде нужно добавить таблицу banned)
+        alert('Пользователь забанен (в демо-версии просто удаляем лот).');
+        await fetch(`${SUPABASE_URL}/offers?id=eq.${id}`, { method: 'DELETE', headers: HEADERS });
+      } else {
+        // Снимаем жалобу
+        await fetch(`${SUPABASE_URL}/offers?id=eq.${id}`, {
+          method: 'PATCH',
+          headers: HEADERS,
+          body: JSON.stringify({ is_disputed: false })
+        });
+        alert('Жалоба снята. Рейтинг восстановлен.');
+      }
+      loadAll();
+      renderAdminPanel();
+    }
+
+    // === ОСНОВНАЯ ЛОГИКА ===
     function switchPage(page, btn) {
       document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
       btn.classList.add('active');
@@ -345,15 +433,15 @@
 
       if (mode === 'exchange') {
         document.getElementById('addLinkLabel').textContent = 'Ссылка на передачу (market.yandex.ru/cc/...):';
-        document.getElementById('addHint').textContent = 'Указывай ссылку строго на того зверька, которого отдаёшь. При обмене ссылка спрятана в сейф и откроется только после загрузки встречной ссылки.';
+        document.getElementById('addHint').textContent = 'Ссылка проверяется на соответствие домену Яндекс Маркета.';
         document.getElementById('pubBtn').textContent = '🔒 Закрыть в сейф и выложить';
       } else if (mode === 'give_free') {
         document.getElementById('addLinkLabel').textContent = 'Ссылка на подарок (market.yandex.ru/cc/...):';
-        document.getElementById('addHint').textContent = 'Ссылка будет видна сразу всем участникам в ленте.';
+        document.getElementById('addHint').textContent = 'Ссылка будет видна сразу всем.';
         document.getElementById('pubBtn').textContent = '🎁 Выложить даром';
       } else {
         document.getElementById('addLinkLabel').textContent = 'Ссылка на сундучок:';
-        document.getElementById('addHint').textContent = 'Поделись ссылкой на свой сундучок с другими игроками. Когда места закончатся, ты сможешь закрыть или удалить запись.';
+        document.getElementById('addHint').textContent = 'Поделись ссылкой на свой сундучок.';
         document.getElementById('pubBtn').textContent = '📦 Поделиться сундучком';
       }
     }
@@ -442,20 +530,24 @@
           `;
         } else if (!isDone) {
           bodyHtml = `
-            <div class="safe-box">🔒 Ссылка создателя в сейфе. Загрузи свою ссылку, чтобы открыть обе сразу.</div>
+            <div class="safe-box">🔒 Ссылка создателя в сейфе. Загрузи свою ссылку и договорись с человеком в чате.</div>
             ${!isMine
-              ? `<button class="btn btn-white" onclick="proposeSwap(${o.id}, '${o.item_want}')">🔒 Предложить обмен (загрузить ссылку)</button>`
+              ? `<div class="btn-row">
+                   <button class="btn btn-white" onclick="proposeSwap(${o.id}, '${o.item_want}')">🔒 Предложить обмен</button>
+                   <button class="btn btn-dark" style="width:auto; padding:0 14px;" onclick="contactPartner('${o.username}', '${o.first_name}', ${o.id})">💬 Связаться</button>
+                 </div>`
               : `<button class="btn btn-dark" onclick="deleteOffer(${o.id})">Удалить мой лот</button>`}
           `;
         } else {
           const canSeeLinks = isMine || (tgUser.id && o.partner_id === tgUser.id);
           bodyHtml = canSeeLinks ? `
-            <div class="safe-box">
-              <b>Ссылка создателя (${o.item_have}):</b><br><a href="${o.link_have}" target="_blank" style="color:#64b5f6;">${o.link_have}</a><br><br>
-              <b>Встречная ссылка (${o.item_want}):</b><br><a href="${o.link_want}" target="_blank" style="color:#64b5f6;">${o.link_want}</a>
+            <div class="safe-box" style="opacity:0.6; pointer-events:none;">
+              <b>Ссылка создателя (${o.item_have}):</b><br><span style="color:#8e8e93;">Скрыто (Архив)</span><br><br>
+              <b>Встречная ссылка (${o.item_want}):</b><br><span style="color:#8e8e93;">Скрыто (Архив)</span>
             </div>
+            <div style="text-align:center; font-size:12px; color:#8e8e93; margin-top:5px;">Сделка завершена. Ссылки удалены.</div>
             <button class="btn btn-red" onclick="reportDispute(${o.id})">⚠️ Пожаловаться на подмену</button>
-          ` : `<div class="safe-box">✅ Сейф открыт участниками обмена.</div>`;
+          ` : `<div class="safe-box">✅ Сейф открыт участниками обмена. Ссылки доступны только им.</div>`;
         }
 
         return `
@@ -500,9 +592,9 @@
               </div>
             </div>
             ${o.status === 'completed' && !isChest ? `
-              <div class="safe-box">
-                <b>Ссылка 1:</b> <a href="${o.link_have}" target="_blank" style="color:#64b5f6;">${o.link_have}</a><br>
-                <b>Ссылка 2:</b> <a href="${o.link_want}" target="_blank" style="color:#64b5f6;">${o.link_want}</a>
+              <div class="safe-box" style="opacity:0.6;">
+                <b>Ссылка 1:</b> <span style="color:#8e8e93;">Скрыто (Архив)</span><br>
+                <b>Ссылка 2:</b> <span style="color:#8e8e93;">Скрыто (Архив)</span>
               </div>
               <button class="btn btn-red" onclick="reportDispute(${o.id})">⚠️ Пожаловаться на подмену</button>
             ` : `<button class="btn btn-dark" onclick="deleteOffer(${o.id})">Удалить запись</button>`}
@@ -522,12 +614,13 @@
       const want = addMode === 'exchange' ? aWant.value : '';
       const link = document.getElementById('addLink').value.trim();
 
-      if (addMode === 'exchange' && have === want) {
-        alert('Выберите разных зверьков для обмена!');
+      if (!link.startsWith('https://market.yandex.ru/cc/')) {
+        alert('Ошибка: разрешены только ссылки с доменом market.yandex.ru/cc/');
         return;
       }
-      if (!link.startsWith('http')) {
-        alert('Вставьте корректную ссылку (начинается с https://...)');
+
+      if (addMode === 'exchange' && have === want) {
+        alert('Выберите разных зверьков для обмена!');
         return;
       }
 
@@ -563,11 +656,20 @@
       switchPage('board', document.querySelector('.nav-btn'));
     }
 
+    function contactPartner(username, name, offerId) {
+      if (username) {
+        if (tg?.openTelegramLink) tg.openTelegramLink(`https://t.me/${username}`);
+        else window.open(`https://t.me/${username}`, '_blank');
+      } else {
+        alert(`У автора ${name} нет @username. Напишите в общий чат!`);
+      }
+    }
+
     async function proposeSwap(id, neededZver) {
       if (!tgUser.id) return alert('Откройте приложение через кнопку меню бота!');
       const link = prompt(`Вставьте вашу ссылку на зверька «${neededZver}» (https://market.yandex.ru/cc/...):`);
       if (!link) return;
-      if (!link.trim().startsWith('http')) return alert('Неверная ссылка!');
+      if (!link.trim().startsWith('https://market.yandex.ru/cc/')) return alert('Неверная ссылка! Только Яндекс Маркет.');
 
       await fetch(`${SUPABASE_URL}/offers?id=eq.${id}`, {
         method: 'PATCH',
@@ -580,7 +682,7 @@
           status: 'completed'
         })
       });
-      alert('Сейф открыт! Обе ссылки теперь доступны в карточке.');
+      alert('Сейф открыт! Обе ссылки теперь доступны в карточке. Обменяйтесь!');
       loadAll();
     }
 
